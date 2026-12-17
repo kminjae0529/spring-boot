@@ -1,6 +1,5 @@
 package com.korai.study05.domain.users.controller;
 
-import com.korai.study05.domain.posts.dto.CreatePostReq;
 import com.korai.study05.domain.users.dto.CreateUserReq;
 import com.korai.study05.global.response.ApiResponse;
 import org.springframework.http.ResponseEntity;
@@ -14,7 +13,7 @@ public class UserController {
     @PostMapping
     public ResponseEntity<?> create(@RequestBody CreateUserReq createUserReq){
         System.out.println(createUserReq);
-        int newUserId = 101;
+        int newUserId = 100;
         return ResponseEntity.ok(ApiResponse.ok(newUserId));
     }
 
