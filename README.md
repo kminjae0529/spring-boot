@@ -533,7 +533,19 @@ sequenceDiagram
 > **학습 일자**: `2026-12-21 ~ 2026-12-22`  
 > **프로젝트**: `study05` (Gradle · Spring Boot 4.2 · MyBatis 4.1 · MySQL · Swagger UI · React `axios` 연동)
 
-### 1. 🔐 `.gitignore` & `.env` 환경변수 분리 (DB 비밀번호 보안)
+### 1. 📸 IntelliJ Spring Boot + MySQL + MyBatis 단계별 캡쳐 세팅 가이드 (Step 1 ~ Step 6)
+
+#### Step 1. 인텔리제이 `Database` 탭에서 MySQL 연결하기
+<img src="docs/study05/step1_db_connect.png" alt="Step 1. 인텔리제이 Database 탭에서 MySQL 연결하기" width="100%">
+
+1. 인텔리제이 오른쪽 **`Database` 탭(원통 아이콘) → `+` → `Data Source` → `MySQL`** 클릭
+2. 접속 정보 입력: 호스트 `116.122.153.5` *(로컬은 `localhost`)*, 포트 `3306`, 사용자 `st01`, 데이터베이스 `st01_api_study`
+3. **`테스트 연결(Test Connection)`** → 초록색 **성공** 확인 후 **`확인`** 클릭
+
+---
+
+#### Step 2. `.gitignore` 등록 & `.env` 환경변수 파일 생성 (DB 비밀번호 보안)
+<img src="docs/study05/step2_gitignore_env.png" alt="Step 2. .gitignore 등록 및 .env 파일 생성" width="100%">
 
 `study03`에서는 `application.yaml`에 DB 비밀번호를 직접 적었지만, 실무에서는 **GitHub에 비밀번호가 노출되면 치명적인 보안 사고**가 발생합니다. `study05`에서는 `.env`로 접속 정보를 분리했습니다.
 
@@ -545,36 +557,62 @@ sequenceDiagram
    DB_USERNAME = st01
    DB_PASSWORD = <실제_DB_비밀번호>
    ```
-3. `application.yaml`에서 `.env`를 불러와 `${...}` 변수로 주입:
-   ```yaml
-   spring:
-     config:
-       import:
-         - optional:file:.env[.properties]
-     datasource:
-       driver-class-name: com.mysql.cj.jdbc.Driver
-       url: jdbc:mysql://${DB_HOST}:${DB_PORT}/st01_api_study
-       username: ${DB_USERNAME}
-       password: ${DB_PASSWORD}
-       hikari:
-         maximum-pool-size: 5
 
-   mybatis:
-     mapper-locations:
-       - classpath:/mapper/**/*.xml
-     type-aliases-package: com.korai.study05.domain
-     configuration:
-       map-underscore-to-camel-case: true
-       jdbc-type-for-null: 'NULL'
+---
 
-   logging:
-     level:
-       com.korai.study05.domain: debug
-   ```
-   > **⚠️ YAML 필수 주의사항**
-   > * `mybatis:`는 반드시 `spring:`과 같은 **맨 왼쪽(들여쓰기 0칸)**에 두어야 자동완성과 설정이 정상 동작합니다.
-   > * `-` 뒤와 `:` 뒤에는 **반드시 한 칸 띄어쓰기**가 필요합니다.
-   > * `jdbc-type-for-null: 'NULL'`처럼 따옴표로 감싸야 YAML이 빈 값(`null`)이 아닌 MyBatis의 `JdbcType.NULL`로 인식합니다.
+#### Step 3. `build.gradle`에서 스타터 추가 (`MySQL Driver` & `MyBatis`)
+<img src="docs/study05/step3_build_gradle.png" alt="Step 3. build.gradle에서 스타터 추가" width="100%">
+
+1. `build.gradle`의 `dependencies {` 옆 **`스타터 추가...`** 클릭 → `mysql` 검색 → **`MySQL Driver`** 체크 → **`확인`**
+2. MyBatis 스타터(`org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0`)도 추가 후, 오른쪽 위 **코끼리 새로고침(🐘🔄)** 또는 **`⌘ + ⇧ + I`**로 Gradle 동기화 필수!
+
+---
+
+#### Step 4. `application.yaml` — DB · MyBatis · 로그 설정
+<img src="docs/study05/step4_application_yaml.png" alt="Step 4. application.yaml 설정" width="100%">
+
+```yaml
+spring:
+  config:
+    import:
+      - optional:file:.env[.properties]
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT}/st01_api_study
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 5
+
+mybatis:
+  mapper-locations:
+    - classpath:/mapper/**/*.xml
+  type-aliases-package: com.korai.study05.domain
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: 'NULL'
+
+logging:
+  level:
+    com.korai.study05.domain: debug
+```
+> **⚠️ YAML 필수 주의사항**
+> * `mybatis:`는 반드시 `spring:`과 같은 **맨 왼쪽(들여쓰기 0칸)**에 두어야 자동완성과 설정이 정상 동작합니다.
+> * `-` 뒤와 `:` 뒤에는 **반드시 한 칸 띄어쓰기**가 필요합니다.
+> * `jdbc-type-for-null: 'NULL'`처럼 따옴표로 감싸야 YAML이 빈 값(`null`)이 아닌 MyBatis의 `JdbcType.NULL`로 인식합니다.
+
+---
+
+#### Step 5. `resources/mapper` 디렉터리 생성 & `users.xml` 작성
+<img src="docs/study05/step5_mapper_xml.png" alt="Step 5. resources/mapper 디렉터리 생성 및 users.xml 작성" width="100%">
+
+1. `src/main/resources` 우클릭 → **`New` → `Directory`** → `mapper` 입력 *(⚠️ `File`이 아니라 반드시 **`Directory`**!)*
+2. `mapper` 폴더 안에 `users.xml` (및 `posts.xml`) 생성 후 `namespace`, `useGeneratedKeys="true"`, `keyProperty`, `#{...}` 작성
+
+---
+
+#### Step 6. `UserMapper` · `UserService` · `UserController` 연결
+<img src="docs/study05/step6_java_layers.png" alt="Step 6. UserMapper, UserService, UserController 연결" width="100%">
 
 ---
 
