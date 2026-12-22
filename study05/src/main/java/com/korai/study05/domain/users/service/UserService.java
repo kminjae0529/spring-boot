@@ -15,14 +15,14 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class UserService {
 
-    //유저컨트롤러에서의 응답
+    //스프링 부트에서 객체주입할 때 상수로 하는게 좋음
     private final UserMapper userMapper;
 
     public Map<String, Object> register(CreateUserReq createUserReq){
 
         User user = createUserReq.toUser();
 
-        userMapper.insert(user);
+        userMapper.insert(user);    //최종 DB에 저장되는 코드
 
         return Map.of("userId", user.getUserId(),
                       "username", user.getUsername());

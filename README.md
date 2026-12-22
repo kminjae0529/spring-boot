@@ -710,6 +710,10 @@ logging:
 | **Lombok** | `@NoArgsConstructor` | 기본 생성자 자동 생성 (Jackson/MyBatis가 객체 생성 시 필수) |
 | **Lombok** | `@AllArgsConstructor` | 모든 필드를 받는 전체 생성자 자동 생성 |
 | **Lombok** | `@RequiredArgsConstructor` | `private final` 필드만 받는 생성자 자동 생성 (생성자 주입 DI에 사용) |
+| **유효성/예외** | `@Valid` | Controller에서 DTO 진입 직전에 유효성 검사 실행 (실패 시 `MethodArgumentNotValidException`) |
+| **유효성/예외** | `@Pattern` | 정규표현식(`regexp`)과 실패 메시지(`message`)로 문자열 형식 검증 |
+| **유효성/예외** | `@RestControllerAdvice` | 모든 컨트롤러에서 발생하는 예외를 한 곳에서 가로채 JSON으로 응답하는 전역 예외 처리기 |
+| **유효성/예외** | `@ExceptionHandler` | 특정 예외 클래스(`MethodArgumentNotValidException`, `BusinessException` 등)를 잡아 처리할 메서드 지정 |
 
 ---
 
@@ -724,6 +728,49 @@ logging:
 | `POST /api/users` 두 번째 클릭 시 **500 에러** | `user_id`는 `AUTO_INCREMENT`지만 `username`이 `UNIQUE`라 `"test01"` 중복 불가 | `"test02"` 등 중복되지 않은 `username`으로 요청 |
 | 서버 실행 시 `Ambiguous mapping` 에러 | 같은 컨트롤러에 `@GetMapping` 메서드가 2개 존재 | 중복된 `@GetMapping` 중 안 쓰는 메서드 제거/주석 처리 |
 | `Non-static method ... cannot be referenced` | 주입 변수(`userMapper`) 대신 인터페이스명(`UserMapper`)으로 호출 | 소문자 필드명 `userMapper.findUsers(...)`로 호출 |
+
+---
+
+### 8. 🛡️ 유효성 검사(Validation · `@Valid`) & 전역 예외 처리(`GlobalExceptionHandler`)
+
+> **핵심 개념**: 프론트에서 잘못된 형식의 데이터(예: 한글 이름 칸에 `ㅁㅁㅁㅁ`이나 숫자·영어 입력)가 들어올 때, 서비스·DB까지 내려가기 전에 **입구(Controller)에서 자동 차단하고 통일된 에러 JSON으로 응답**하는 구조입니다.
+
+#### 🔄 예외 가로채기 동작 흐름
+```mermaid
+flowchart LR
+    REQ["📨 프론트/Swagger 요청<br/>(잘못된 데이터)"] --> VALID["🔍 @Valid 검사<br/>(CreateUserReq @Pattern 등)"]
+    VALID -->|검증 통과| CTRL["🎮 Controller → Service → DB"]
+    VALID -->|검증 실패!| EX["💥 MethodArgumentNotValidException<br/>(즉시 흐름 중단)"]
+    EX -->|자동 가로채기| ADV["🛡️ @RestControllerAdvice<br/>(GlobalExceptionHandler)"]
+    ADV --> RESP["📦 400 Bad Request<br/>ApiResponse.fail(FIELD_VALIDATION_ERROR, fieldErrorList)"]
+```
+
+#### ① 유효성 검사 적용 5단계
+1. **라이브러리 추가** (`build.gradle`): `implementation 'org.springframework.boot:spring-boot-starter-validation'`
+2. **DTO에 규칙 부착** (`CreateUserReq`):
+   ```java
+   @Pattern(regexp = "정규표현식", message = "조건에 맞지 않을 때 보낼 메시지")
+   private String username;
+   ```
+3. **Controller에 `@Valid` 부착** (`UserController`):
+   ```java
+   @PostMapping
+   public ResponseEntity<?> create(@Valid @RequestBody CreateUserReq createUserReq) { ... }
+   ```
+4. **자동 예외 발생**: 조건에 맞지 않는 값이 들어오면 스프링이 즉시 **`MethodArgumentNotValidException`**을 던져 이후 로직 실행을 자동 중단
+5. **전역 예외 처리기가 가로채서 응답** (`GlobalExceptionHandler`):
+   * `e.getBindingResult().getFieldErrors()`에서 실패한 필드명(`fieldName`)과 메시지(`message`)를 리스트로 모아 `ApiResponse.fail(ErrorCode.FIELD_VALIDATION_ERROR, fieldErrorList)`로 깔끔하게 반환!
+
+#### ② 전역 예외 처리 3총사 (`global/exception`)
+* **`ErrorCode` (`enum`)**: 프로젝트의 모든 에러 상태 코드와 메시지를 한 곳에서 관리
+  * `USER_NOT_FOUND` (404), `POST_NOT_FOUND` (404), `FIELD_VALIDATION_ERROR` (400)
+* **`BusinessException`**: 서비스 로직 중 에러가 필요할 때 `throw new BusinessException(ErrorCode.USER_NOT_FOUND);`처럼 직접 던지는 커스텀 예외
+* **`GlobalExceptionHandler` (`@RestControllerAdvice`)**:
+  * `@ExceptionHandler(MethodArgumentNotValidException.class)` → 400 + 필드별 에러 목록(`List<Map<String, String>>`) 반환
+  * `@ExceptionHandler(BusinessException.class)` → `ErrorCode`에 정의된 상태 코드 + 메시지 반환
+* **`ApiResponse.fail` 오버로딩**:
+  * `ApiResponse.fail(ErrorCode)` → 일반 비즈니스 에러용 (`data = null`)
+  * `ApiResponse.fail(ErrorCode, T data)` → 필드별 검증 에러 목록(`fieldErrorList`)을 함께 담을 때 사용
 
 ---
 

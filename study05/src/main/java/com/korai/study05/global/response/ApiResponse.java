@@ -5,6 +5,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Map;
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
@@ -28,5 +30,10 @@ public class ApiResponse<T> {
     public static <T> ApiResponse<T> fail(ErrorCode errorCode) {
         return new ApiResponse<>(false, errorCode.name(), errorCode.getMessage(), null);
     }
+
+    public static <T> ApiResponse<T> fail(ErrorCode errorCode,  T data) {
+        return new ApiResponse<>(false, errorCode.name(), errorCode.getMessage(), data);
+    }
+
 
 }

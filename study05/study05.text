@@ -111,3 +111,16 @@
 5. Mapper & DB (UserMapper → users.xml → MySQL)
    - users.xml의 INSERT 쿼리가 실행되어 DB에 저장되고,
      생성된 userId를 받아 Controller가 ApiResponse.ok(...)로 프론트에 응답 반환
+
+
+    벨리데이션 : 유효성 검사(@Valid)
+    백엔드에서 처리할 수 있는 자료 : 한글만 입력되는건데, 숫자 영어가 들어온경우 응답을 보내주는거임
+    문자열 : Pattern(regexp = "정규표현식", message = "조건이 아닐떄 응답메시지")
+     메시지 : 필드에 데이터가 유효하지 않으면 어떤 메시지로 응답을 할 것인지
+    1. 벨리데이션 라이브러리 설치
+    2. ㄹ어노테이션 벨리드 달음
+    3. 패턴(정규표현식, 메시지) 달아놓음 어노테이션 이후 서버 재실행
+    4. 이후 ㅁㅁㅁㅁ이런 글씨를 스웨거에 넣었음, 이후 오류에 MethodArgumentNotValidException가 있어서 오류 만든거임
+    5. MethodArgumentNotValidException 이 예외가 발생하면 모든 과정을 끊고 예이외처리한거임 자동화
+    6. IOC 컨테이너안에서 빈들이 존재,  
+
