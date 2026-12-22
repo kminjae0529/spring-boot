@@ -1,6 +1,6 @@
 package com.korai.study05.domain.products.controller;
 
-import com.korai.study05.domain.products.productdto.CreateProductReq;
+import com.korai.study05.domain.products.dto.CreateProductReq;
 import com.korai.study05.global.response.ApiResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
