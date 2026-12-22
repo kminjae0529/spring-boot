@@ -1,7 +1,7 @@
 # 🍃 Spring Boot 전체 실습 마스터 가이드 & 개발 백서
 
 > **저장소**: [https://github.com/minjae0529-blip/spring-boot.git](https://github.com/minjae0529-blip/spring-boot.git)  
-> 이 문서는 `study01` (기초 & 서블릿 비교), `study02` (RESTful CRUD & JSON 변환), `study03` (도메인형 3-Tier 아키텍처 & MyBatis 연동)까지 학습한 모든 실습 내용을 총정리한 공식 개발 백서입니다.  
+> 이 문서는 `study01` (기초 & 서블릿 비교), `study02` (RESTful CRUD & JSON 변환), `study03` (도메인형 3-Tier 아키텍처 & MyBatis 연동), **`study05` (React 연동 · `.env` 보안 설정 · 페이징 `PageResponse` · `Users`/`Posts` API · 어노테이션 총정리)**까지 학습한 모든 실습 내용을 총정리한 공식 개발 백서입니다.  
 > **"왜 이 코드를 작성해야 하는지(이유)"**, **"각 클래스가 어떤 역할을 하며 내부 코드가 어떻게 작동하는지"**, 그리고 **"실습 중 질문했던 핵심 개념(Q&A)"**을 세세하게 기록했습니다.
 
 ---
@@ -528,12 +528,173 @@ sequenceDiagram
 
 ---
 
-## 🚀 8부. GitHub 원격 저장소 동기화 (Git Push)
+## 🆕 8부. `study05` 심화 실습 — React 연동 · `.env` 보안 · 페이징 · 어노테이션 총정리
+
+> **학습 일자**: `2026-12-21 ~ 2026-12-22`  
+> **프로젝트**: `study05` (Gradle · Spring Boot 4.2 · MyBatis 4.1 · MySQL · Swagger UI · React `axios` 연동)
+
+### 1. 🔐 `.gitignore` & `.env` 환경변수 분리 (DB 비밀번호 보안)
+
+`study03`에서는 `application.yaml`에 DB 비밀번호를 직접 적었지만, 실무에서는 **GitHub에 비밀번호가 노출되면 치명적인 보안 사고**가 발생합니다. `study05`에서는 `.env`로 접속 정보를 분리했습니다.
+
+1. **`.gitignore` 맨 첫 줄에 `.env` 먼저 등록** (Git 업로드 원천 차단)
+2. 프로젝트 루트(`study05/.env`)에 접속 정보 작성:
+   ```properties
+   DB_HOST = 116.122.153.5
+   DB_PORT = 3306
+   DB_USERNAME = st01
+   DB_PASSWORD = <실제_DB_비밀번호>
+   ```
+3. `application.yaml`에서 `.env`를 불러와 `${...}` 변수로 주입:
+   ```yaml
+   spring:
+     config:
+       import:
+         - optional:file:.env[.properties]
+     datasource:
+       driver-class-name: com.mysql.cj.jdbc.Driver
+       url: jdbc:mysql://${DB_HOST}:${DB_PORT}/st01_api_study
+       username: ${DB_USERNAME}
+       password: ${DB_PASSWORD}
+       hikari:
+         maximum-pool-size: 5
+
+   mybatis:
+     mapper-locations:
+       - classpath:/mapper/**/*.xml
+     type-aliases-package: com.korai.study05.domain
+     configuration:
+       map-underscore-to-camel-case: true
+       jdbc-type-for-null: 'NULL'
+
+   logging:
+     level:
+       com.korai.study05.domain: debug
+   ```
+   > **⚠️ YAML 필수 주의사항**
+   > * `mybatis:`는 반드시 `spring:`과 같은 **맨 왼쪽(들여쓰기 0칸)**에 두어야 자동완성과 설정이 정상 동작합니다.
+   > * `-` 뒤와 `:` 뒤에는 **반드시 한 칸 띄어쓰기**가 필요합니다.
+   > * `jdbc-type-for-null: 'NULL'`처럼 따옴표로 감싸야 YAML이 빈 값(`null`)이 아닌 MyBatis의 `JdbcType.NULL`로 인식합니다.
+
+---
+
+### 2. 📦 도메인 패키지 5계층 역할 정리 (`controller / dto / entity / mapper / service`)
+
+```text
+[프론트(React)] ⇄ Controller(입구) ⇄ Service(로직) ⇄ Mapper(DB통로) ⇄ [MySQL DB]
+※ 프론트 ↔ 백엔드 이동 시에는 DTO, DB ↔ 백엔드 이동 시에는 Entity 사용
+```
+
+| 패키지 | 비유 | 역할 및 핵심 포인트 |
+| :--- | :---: | :--- |
+| **`controller`** | 카운터 직원 | 프론트엔드(React, Swagger)의 HTTP 요청(`@GetMapping`, `@PostMapping` 등)을 가장 먼저 받아 `Service`에 넘기고, 결과를 `ResponseEntity` / `ApiResponse`로 포장해 반환. DB 직접 접근이나 복잡한 계산은 하지 않음 |
+| **`dto`** | 주문서 / 쟁반 | 계층 간(프론트 ↔ 백엔드) 데이터를 안전하게 주고받는 객체. **요청(`Req`)**과 **응답(`Resp`)**으로 명확히 구분 (`CreateUserReq` / `UserResp`, `CreatePostReq` / `PostResp`). 응답 DTO에서는 비밀번호 등 민감 정보를 제외 |
+| **`entity`** | 원재료 | MySQL 테이블의 컬럼과 1:1로 매핑되는 순수 데이터 객체(`User`, `Post`). DB 저장/조회 시에만 사용하며, 외부 응답 시에는 내부의 `toUserResp()`, `toPostResp()` 메서드로 DTO로 변환 |
+| **`mapper`** | 창고지기 | `@Mapper`가 붙은 인터페이스로 `resources/mapper/*.xml`의 SQL 쿼리와 1:1 연결. Java 메서드만 호출하면 MyBatis가 실제 SQL(`INSERT`, `SELECT`)을 실행해 결과 반환 |
+| **`service`** | 주방장 | `Controller`와 `Mapper` 사이에서 핵심 비즈니스 로직 수행. DTO ↔ Entity 변환, 페이징 `offset` 계산, 여러 Mapper 조합(`findUsers` + `countUsers` → `PageResponse` 포장) 담당 |
+
+---
+
+### 3. 🔄 프론트 `POST` 요청 처리 흐름 (React → MySQL)
+
+```text
+[React POST 요청] → @RequestBody(CreateUserReq 자동 생성) → Controller → Service → Mapper → [MySQL]
+```
+
+1. **프론트 (React · `Pt04.jsx`)**: 지정된 주소(`POST /api/users` 또는 `POST /api/posts`)로 JSON 데이터 전송
+2. **Spring (`@RequestBody`)**: 요청이 `Controller`에 도착하기 직전, Jackson이 JSON을 읽어 `CreateUserReq` 객체를 **자동 생성하고 필드명에 맞춰 값을 주입** *(※ `CreateUserReq`는 실행되는 함수가 아니라 요청 데이터를 담는 그릇!)*
+3. **Controller (`create`)**: 값이 채워진 `CreateUserReq`를 받아 `userService.register(createUserReq)` 호출
+4. **Service (`register`)**: `createUserReq.toUser()`로 DB용 Entity(`User`)로 변환 후 `userMapper.insert(user)` 호출
+5. **Mapper & DB (`users.xml` → MySQL)**: `INSERT` 실행 후 `useGeneratedKeys="true" keyProperty="userId"`로 생성된 PK를 객체에 채우고, `Controller`가 `ResponseEntity.ok(ApiResponse.ok(...))`로 프론트에 응답
+
+---
+
+### 4. 📄 페이징 조회 (`GET` + `PageResponse<T>` + `LIMIT / OFFSET`)
+
+데이터가 수천·수만 건일 때 한 번에 전부 보내면 느려지므로, **페이지 단위(`page`, `size`)**로 끊어서 조회합니다.
+
+1. **Offset 계산 공식 (`Service`)**:
+   ```java
+   int offset = (page - 1) * size; // 1페이지면 0개 건너뛰고, 2페이지면 size개 건너뜀
+   List<Post> foundPosts = postMapper.findPosts(offset, size);
+   int totalElements = postMapper.countPosts();
+   List<PostResp> content = foundPosts.stream().map(Post::toPostResp).toList();
+   return new PageResponse<>(content, page, size, totalElements);
+   ```
+2. **MyBatis SQL (`posts.xml` / `users.xml`)**:
+   ```xml
+   <select id="findPosts" resultType="Post">
+       select post_id, user_id, title, content
+       from posts
+       order by post_id
+       limit #{size}
+       offset #{offset}
+   </select>
+   ```
+3. **총 페이지 수 계산 (`PageResponse<T>`)**:
+   ```java
+   this.totalPages = (int) Math.ceil((double) totalElements / size);
+   // 예: 전체 25건, 페이지당 10건 -> 25.0 / 10 = 2.5 -> 올림(ceil) -> 총 3페이지
+   ```
+
+---
+
+### 5. 📦 `ResponseEntity<?>` & 생성자 주입(`@RequiredArgsConstructor`)
+
+#### ① `ResponseEntity<?>`를 쓰는 이유
+* HTTP 응답의 3요소 **[① 상태 코드(200, 201, 400, 404, 500) + ② 헤더 + ③ 본문(`ApiResponse`)]**를 직접 제어해 프론트에 전달하는 포장 상자입니다.
+* `?`(와일드카드)를 쓰면 성공 시 데이터, 실패 시 에러 객체 등 어떤 타입이든 유연하게 반환할 수 있습니다.
+  * `ResponseEntity.ok(ApiResponse.ok(data))` → **200 OK** + 공통 포맷 응답
+
+#### ② `@Autowired` 필드 주입 → `@RequiredArgsConstructor` 생성자 주입으로 업그레이드
+* `study03`에서는 `@Autowired`를 필드에 직접 붙였지만, `study05`에서는 **`private final` + `@RequiredArgsConstructor`** 조합을 사용합니다.
+* **장점**: 의존성이 빠지면 컴파일 시점에 바로 에러로 잡아주고, 실행 중 의존성이 바뀌지 않도록 불변(`final`)을 보장하는 **스프링 공식 권장 방식**입니다.
+
+---
+
+### 6. 🏷️ `study05` 사용 어노테이션 총정리 (17개)
+
+| 분류 | 어노테이션 | 역할 및 사용 이유 |
+| :--- | :--- | :--- |
+| **실행 & Bean** | `@SpringBootApplication` | 앱 시작점(`Study05Application`). 하위 패키지의 컴포넌트를 자동 스캔·등록 |
+| **실행 & Bean** | `@RestController` | `@Controller + @ResponseBody`. 화면이 아닌 JSON 데이터로 응답하는 API 컨트롤러 |
+| **실행 & Bean** | `@Service` | 비즈니스 로직을 담당하는 서비스 계층 Bean 등록 |
+| **실행 & Bean** | `@Mapper` | MyBatis 매퍼 인터페이스 표시 (`resources/mapper/*.xml`과 자동 연결) |
+| **웹 요청/매핑** | `@CrossOrigin` | 다른 포트(예: React `5173` → Spring `8080`)의 CORS 요청 허용 |
+| **웹 요청/매핑** | `@RequestMapping` | 컨트롤러 전체의 공통 기본 URL 지정 (예: `/api/users`, `/api/posts`) |
+| **웹 요청/매핑** | `@GetMapping` / `@PostMapping` | HTTP `GET`(조회) / `POST`(등록) 요청을 메서드에 연결 |
+| **웹 요청/매핑** | `@RequestBody` | HTTP Body의 JSON 데이터를 자바 DTO 객체로 자동 변환해 주입 |
+| **웹 요청/매핑** | `@RequestParam` | URL 쿼리스트링(`?page=1&size=10`) 값을 메서드 매개변수로 수신 |
+| **웹 요청/매핑** | `@PathVariable` | URL 경로 자체의 값(`/api/users/{id}` → `10`)을 매개변수로 수신 |
+| **MyBatis** | `@Param("이름")` | Mapper 매개변수가 2개 이상(`offset`, `size`)일 때 XML의 `#{이름}`과 매핑 |
+| **Lombok** | `@Getter` | 모든 필드의 `getXxx()` 메서드 자동 생성 |
+| **Lombok** | `@Data` | `@Getter` + `@Setter` + `@ToString` + `@EqualsAndHashCode` + `@RequiredArgsConstructor` 일괄 생성 |
+| **Lombok** | `@NoArgsConstructor` | 기본 생성자 자동 생성 (Jackson/MyBatis가 객체 생성 시 필수) |
+| **Lombok** | `@AllArgsConstructor` | 모든 필드를 받는 전체 생성자 자동 생성 |
+| **Lombok** | `@RequiredArgsConstructor` | `private final` 필드만 받는 생성자 자동 생성 (생성자 주입 DI에 사용) |
+
+---
+
+### 7. 🛠️ `study05` 실전 트러블슈팅 체크리스트
+
+| 겪었던 오류 | 원인 | 해결 방법 |
+| :--- | :--- | :--- |
+| `application.yaml`에서 `mybatis:` 자동완성 불가 | `spring:` 안으로 들여쓰기됨 | `mybatis:`를 맨 왼쪽(0칸)으로 이동 |
+| `@Mapper`에 빨간 줄 (`Cannot resolve symbol`) | `build.gradle` 수정 후 Gradle Sync 미실행 또는 `import` 누락 | 우측 Gradle 탭 **🔄 새로고침(`⌘+⇧+I`)** + `import org.apache.ibatis.annotations.Mapper;` |
+| `resources/mapper` 안에 XML이 안 들어감 | `Directory` 대신 빈 `File`로 생성됨 | 빈 파일 삭제 후 `New → Directory`로 `mapper` 폴더 생성 |
+| SQL 문법 오류 (`valuse`, `defalut`, `${...}`) | SQL 키워드 오타 및 `${}` 사용(따옴표 누락) | `values (default, #{username}, ...)`로 수정 (값 바인딩은 항상 `#{}`) |
+| `POST /api/users` 두 번째 클릭 시 **500 에러** | `user_id`는 `AUTO_INCREMENT`지만 `username`이 `UNIQUE`라 `"test01"` 중복 불가 | `"test02"` 등 중복되지 않은 `username`으로 요청 |
+| 서버 실행 시 `Ambiguous mapping` 에러 | 같은 컨트롤러에 `@GetMapping` 메서드가 2개 존재 | 중복된 `@GetMapping` 중 안 쓰는 메서드 제거/주석 처리 |
+| `Non-static method ... cannot be referenced` | 주입 변수(`userMapper`) 대신 인터페이스명(`UserMapper`)으로 호출 | 소문자 필드명 `userMapper.findUsers(...)`로 호출 |
+
+---
+
+## 🚀 9부. GitHub 원격 저장소 동기화 (Git Push)
 
 현재 작성된 모든 코드와 문서를 GitHub 저장소로 푸시하는 명령어입니다:
 
 ```bash
 git add .
-git commit -m "docs: update comprehensive README with package details, class workflows, and Q&A"
+git commit -m "docs: update README with study05 annotations, paging, .env setup, and troubleshooting"
 git push origin main
 ```

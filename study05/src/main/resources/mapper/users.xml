@@ -11,4 +11,26 @@
         values (default, #{username}, #{password}, #{name}, #{email})
     </insert>
 
+    <select id="countUsers" resultType="integer">
+        select
+            count(*)
+        from
+            users
+    </select>
+
+    <select id="findUsers" resultType="User">
+        select
+            user_id,
+            username,
+            password,
+            name,
+            email
+        from
+            users
+        order by
+            user_id
+        limit #{size}
+        offset #{offset}
+    </select>
+
 </mapper>

@@ -10,11 +10,13 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class CreatePostReq {
+    private int postId;
     private int userId;
     private String title;
     private String content;
 
     public Post toPost(){
-        return new Post(0, title, content);
+
+        return new Post(postId, userId, title, content);
     }
 }
