@@ -122,5 +122,5 @@
     3. 패턴(정규표현식, 메시지) 달아놓음 어노테이션 이후 서버 재실행
     4. 이후 ㅁㅁㅁㅁ이런 글씨를 스웨거에 넣었음, 이후 오류에 MethodArgumentNotValidException가 있어서 오류 만든거임
     5. MethodArgumentNotValidException 이 예외가 발생하면 모든 과정을 끊고 예이외처리한거임 자동화
-    6. IOC 컨테이너안에서 빈들이 존재,  
+    6. IOC 컨테이너안에서 빈들이 존재
 
