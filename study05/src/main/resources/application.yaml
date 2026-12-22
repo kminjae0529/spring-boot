@@ -14,7 +14,7 @@ spring:
 mybatis:
   mapper-locations:
     - classpath:/mapper/**/*.xml
-  type-aliases-package: com.korai.study05.domain
+  type-aliases-package: com.korai.study05.domain.*.entity
   configuration:
     map-underscore-to-camel-case: true
     jdbc-type-for-null: 'NULL'

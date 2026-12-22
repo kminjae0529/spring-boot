@@ -19,7 +19,7 @@ public class UserController {
     //요청 : 이 함수를 호출하는 행위
     //요청은 여러방법으로 가능, axios, postman, path, swagger
     //컨트롤러는 입출구임
-    //ResponseEntity :
+    //ResponseEntity : 응답 할 때 사용되는 엔티티
     @PostMapping
     public ResponseEntity<?> create(@RequestBody CreateUserReq createUserReq){
         System.out.println(createUserReq);
@@ -27,10 +27,11 @@ public class UserController {
     }
 
     @GetMapping
-    public ResponseEntity<?> getUsers(@RequestParam int page, @RequestParam int rowCount){
+    public ResponseEntity<?> getUsers(@RequestParam int page, @RequestParam int size){
         System.out.println("페이지번호 : " + page);
-        System.out.println("행개수 : " + rowCount);
-        return ResponseEntity.ok(ApiResponse.ok(List.of()));
+        System.out.println("행개수 : " + size);
+
+        return ResponseEntity.ok(ApiResponse.ok(userService.getUsers(page, size)));
     }
 
     @GetMapping("/{id}")

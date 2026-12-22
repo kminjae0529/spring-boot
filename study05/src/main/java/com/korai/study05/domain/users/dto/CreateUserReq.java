@@ -18,5 +18,4 @@ public class CreateUserReq {
         return new User(0, username, password, name, email);
     }
 
-
 }
