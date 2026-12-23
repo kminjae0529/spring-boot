@@ -1,0 +1,36 @@
+# Study06 메모장
+
+## 오늘 배운 내용
+- IOC : 객체의 생성과 관리를 개발자가 직접(new) 하지 않고,
+        스프링(IoC 컨테이너)에게 맡기는 것
+
+- Bean : IoC 컨테이너가 직접 생성하고 싱글톤으로 관리하는 객체
+         IOC 컨테이너에서 생성된 객체, 이를 컴포넌트라고도 함
+         Bean어노테이션이 있으면 무조건 한 번씩 호출이 됨(함수가)
+         메서드가 실행되면 부품이 하나 만들어지는거임
+
+- Configuration : 스프링의 설정 파일(클래스)임을 알리는 어노테이션
+                  내부에 여러가지 Bean들을 정의할 수 있음
+
+- DI : 필요한 의존 객체를 직접 new 하지 않고,
+       IoC 컨테이너가 외부(생성자, @Autowired 등)에서 자동으로 넣어주는 것
+
+필드 주입: @Autowired private UserMapper userMapper;
+생성자 주입(권장): @RequiredArgsConstructor + private final UserMapper userMapper;
+매개변수 주입
+
+- 의존성 주입이 가능한 조건 : IOC 컨테이너에 내가 의존성주입을 할 객체가 등록되어야 함 (등록은 Bean)
+## 핵심 코드 / 개념
+- 
+
+## 에러 & 해결 기록
+- 
+
+## 자유 메모
+- implementation 'org.springframework.boot:spring-boot-starter-security'
+- 라이브러리 추가해서 사용하는거 1개
+
+- final class 는 상속불가한 클래스
+
+- 토큰 받아서 로그인하는거 배우기
+-
