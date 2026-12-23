@@ -6,6 +6,7 @@ import com.korai.study05.domain.posts.mapper.PostMapper;
 import com.korai.study05.domain.posts.service.PostService;
 import com.korai.study05.global.response.ApiResponse;
 import com.korai.study05.global.response.PageResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -21,7 +22,7 @@ public class PostController {
 
 
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody CreatePostReq createPostReq){
+    public ResponseEntity<?> create(@Valid @RequestBody CreatePostReq createPostReq){
         System.out.println(createPostReq);
 
         return ResponseEntity.ok(ApiResponse.ok(postService.register(createPostReq)));

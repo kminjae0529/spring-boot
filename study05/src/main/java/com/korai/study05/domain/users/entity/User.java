@@ -16,7 +16,8 @@ public class User {
     private String name;
     private String email;
 
-    //변환이 필요함 : 유저 리스폰스로 변환하는 작업임 
+    //변환이 필요함 : 유저 리스폰스로 변환하는 작업임
+    //DB에 값을 전달할 때 바로 전달하는게 아니라, 바꿔줘야 함
     public UserResp toUserResp(){
         return new UserResp(userId, username, name, email);
     }

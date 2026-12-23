@@ -1,7 +1,7 @@
 # 🍃 Spring Boot 전체 실습 마스터 가이드 & 개발 백서
 
 > **저장소**: [https://github.com/minjae0529-blip/spring-boot.git](https://github.com/minjae0529-blip/spring-boot.git)  
-> 이 문서는 `study01` (기초 & 서블릿 비교), `study02` (RESTful CRUD & JSON 변환), `study03` (도메인형 3-Tier 아키텍처 & MyBatis 연동), **`study05` (React 연동 · `.env` 보안 설정 · 페이징 `PageResponse` · `Users`/`Posts` API · 어노테이션 총정리)**까지 학습한 모든 실습 내용을 총정리한 공식 개발 백서입니다.  
+> 이 문서는 `study01` (기초 & 서블릿 비교), `study02` (RESTful CRUD & JSON 변환), `study03` (도메인형 3-Tier 아키텍처 & MyBatis 연동), **`study05` (React 연동 · Axios 데이터 전송 · `.env` 보안 설정 · 페이징 `PageResponse` · `Users`/`Posts`/`Student` API · 어노테이션 총정리)**까지 학습한 모든 실습 내용을 총정리한 공식 개발 백서입니다.  
 > **"왜 이 코드를 작성해야 하는지(이유)"**, **"각 클래스가 어떤 역할을 하며 내부 코드가 어떻게 작동하는지"**, 그리고 **"실습 중 질문했던 핵심 개념(Q&A)"**을 세세하게 기록했습니다.
 
 ---
@@ -728,6 +728,8 @@ logging:
 | `POST /api/users` 두 번째 클릭 시 **500 에러** | `user_id`는 `AUTO_INCREMENT`지만 `username`이 `UNIQUE`라 `"test01"` 중복 불가 | `"test02"` 등 중복되지 않은 `username`으로 요청 |
 | 서버 실행 시 `Ambiguous mapping` 에러 | 같은 컨트롤러에 `@GetMapping` 메서드가 2개 존재 | 중복된 `@GetMapping` 중 안 쓰는 메서드 제거/주석 처리 |
 | `Non-static method ... cannot be referenced` | 주입 변수(`userMapper`) 대신 인터페이스명(`UserMapper`)으로 호출 | 소문자 필드명 `userMapper.findUsers(...)`로 호출 |
+| `@CrossOrigin`을 붙였는데도 CORS 에러 발생 | 컨트롤러 메서드에 `@PostMapping` 등 HTTP 매핑 어노테이션 누락 | 메서드에 `@PostMapping` 추가 후 서버 재시작 |
+| DTO 값이 모두 `0` / `null`로 수신됨 | 컨트롤러 매개변수에 `@RequestBody` 누락 (`@ModelAttribute`로 동작) | 매개변수 앞에 `@RequestBody` 추가 |
 
 ---
 
@@ -771,6 +773,169 @@ flowchart LR
 * **`ApiResponse.fail` 오버로딩**:
   * `ApiResponse.fail(ErrorCode)` → 일반 비즈니스 에러용 (`data = null`)
   * `ApiResponse.fail(ErrorCode, T data)` → 필드별 검증 에러 목록(`fieldErrorList`)을 함께 담을 때 사용
+
+---
+
+### 9. 📡 프론트엔드(React · Axios) → 백엔드(Spring Boot) 데이터 전송 완벽 정리 (`Student` 실습)
+
+> **핵심 개념**: 브라우저(React `localhost:5173`)가 가지고 있는 JavaScript 객체를 **JSON 문자열**로 변환해 HTTP `POST` 요청의 **Body(본문)**에 담아 보내면, Spring Boot(`localhost:8080`)가 **CORS 검사 통과 → URL/HTTP 메서드 매핑 → JSON 역직렬화(`@RequestBody`) → DTO 수신 및 Entity 변환** 순서로 데이터를 받아 처리합니다.
+
+#### 🔄 전체 데이터 전송 흐름
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as 사용자 (브라우저)
+    participant React as 프론트엔드 (React · :5173)
+    participant Spring as 백엔드 Controller (Spring · :8080)
+    participant DTO as CreateStudentRequest (DTO)
+
+    User->>React: 1. [전송하기] 버튼 클릭
+    React->>Spring: 2. OPTIONS /api/students (CORS 사전 검사)
+    Spring-->>React: 3. @CrossOrigin + @PostMapping 확인 후 허용 응답
+    React->>Spring: 4. POST /api/students + JSON Body 전송
+    Spring->>DTO: 5. @RequestBody (Jackson이 JSON → 자바 객체로 변환)
+    Spring-->>React: 6. ResponseEntity.ok(...) 응답 반환
+    React->>User: 7. .then(s => console.log(s)) 콘솔 출력
+```
+
+---
+
+#### ① 프론트엔드: Axios로 데이터 전송 (`main.jsx`)
+
+`axios.post(요청 URL, 보낼 데이터 객체)` 형태로 호출하면, Axios가 두 번째 인자인 JS 객체를 자동으로 JSON 문자열(`Content-Type: application/json`)로 변환해 HTTP 요청 본문(Body)에 실어 보냅니다.
+
+```jsx
+import { createRoot } from 'react-dom/client'
+import axios from "axios";
+
+createRoot(document.getElementById('root')).render(<App />)
+
+function App() {
+
+  // axios.post(URL, 전송할 객체)
+  const handleSubmitOnClick = () => {
+    axios.post("http://localhost:8080/api/students", {
+      studentId: 1,
+      name: "테스트",
+      age: 20,
+      address: "minjae0529@gmail.com"
+    }).then(s => console.log(s)); // 백엔드 응답 확인
+  }
+
+  return (
+    <>
+      <button onClick={handleSubmitOnClick}>전송하기</button>
+    </>
+  );
+}
+```
+
+> **주의**: 여기서 보낸 키 이름(`studentId`, `name`, `age`, `address`)은 백엔드 DTO 클래스의 **필드명과 대소문자까지 정확히 일치**해야 자동 매핑됩니다.
+
+---
+
+#### ② 백엔드 수신용 DTO & Entity (`CreateStudentRequest.java`, `Student.java`)
+
+프론트에서 날아온 JSON 데이터를 안전하게 받아주는 상자가 **DTO(`CreateStudentRequest`)**이며, 이후 DB 저장용 객체인 **Entity(`Student`)**로 변환해 `Mapper`에 전달합니다.
+
+```java
+// domain/student/dto/CreateStudentRequest.java
+package com.korai.study05.domain.student.dto;
+
+import com.korai.study05.domain.student.entity.Student;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data                 // Getter, Setter, toString 자동 생성 (JSON 역직렬화 및 콘솔 출력에 필요)
+@AllArgsConstructor   // 전체 필드 생성자
+@NoArgsConstructor    // 기본 생성자 (★Jackson이 빈 객체를 먼저 생성할 때 필수)
+public class CreateStudentRequest {
+    private int studentId;
+    private String name;
+    private int age;
+    private String address;
+
+    // 프론트로부터 받은 DTO 객체를 DB 저장용 Entity(Student)로 변환
+    public Student toStudent() {
+        return new Student(0, name, age, address);
+    }
+}
+```
+
+```java
+// domain/student/entity/Student.java
+package com.korai.study05.domain.student.entity;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class Student {
+    private int studentId;
+    private String name;
+    private int age;
+    private String address;
+}
+```
+
+```java
+// domain/student/mapper/StudentMapper.java
+package com.korai.study05.domain.student.mapper;
+
+import com.korai.study05.domain.student.entity.Student;
+import org.apache.ibatis.annotations.Mapper;
+
+@Mapper
+public interface StudentMapper {
+    int insert(Student student);
+}
+```
+
+---
+
+#### ③ 백엔드 수신 창구: Controller (`StudentController.java`)
+
+```java
+// domain/student/controller/StudentController.java
+package com.korai.study05.domain.student.controller;
+
+import com.korai.study05.domain.student.dto.CreateStudentRequest;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@CrossOrigin                        // 1. 다른 포트(5173 → 8080) 요청 허용 (CORS 해결)
+@RestController                     // 2. JSON 응답 전용 컨트롤러 등록
+@RequestMapping("/api/students")    // 3. 공통 요청 주소 지정
+public class StudentController {
+
+    @PostMapping                    // 4. HTTP POST /api/students 요청을 이 메서드에 연결
+    public ResponseEntity<?> create(@RequestBody CreateStudentRequest createStudentRequest) {
+        // 5. @RequestBody: HTTP Body의 JSON을 CreateStudentRequest 객체로 자동 변환
+        System.out.println(createStudentRequest);
+        return ResponseEntity.ok(null);
+    }
+}
+```
+
+| 어노테이션 | 역할 | 빠뜨렸을 때 발생하는 문제 |
+| :--- | :--- | :--- |
+| `@CrossOrigin` | 프론트(`5173`)와 백엔드(`8080`)의 포트 차이로 인한 CORS 차단 해제 | 브라우저에서 `blocked by CORS policy` 에러 발생 |
+| `@PostMapping` | `POST /api/students` 요청 및 CORS 사전 요청(`OPTIONS`)을 메서드에 연결 | 매핑할 핸들러가 없어 `@CrossOrigin`이 동작하지 않고 CORS 에러 발생 |
+| `@RequestBody` | HTTP 요청 본문(JSON Body)을 자바 DTO 객체로 역직렬화 | 쿼리 파라미터(`@ModelAttribute`)로 해석해 모든 필드가 `0`, `null`로 들어옴 |
+
+---
+
+#### ④ 실습에서 실제로 겪은 2가지 오류와 해결 과정
+
+| 증상 (에러 로그 / 출력 결과) | 원인 | 잘못된 코드 vs 올바른 코드 |
+| :--- | :--- | :--- |
+| `blocked by CORS policy: No 'Access-Control-Allow-Origin' header` | `@CrossOrigin`은 붙였지만 메서드에 `@PostMapping`이 빠져 요청 매핑 자체가 실패 | ❌ `public ResponseEntity<?> create(...)` <br/> ✅ `@PostMapping` 추가 |
+| `CreateStudentRequest(studentId=0, name=null, age=0, address=null)` | 매개변수에 `@RequestBody`가 빠져 Axios가 보낸 JSON Body를 읽지 못하고 빈 객체 생성 | ❌ `create(CreateStudentRequest req)` <br/> ✅ `create(@RequestBody CreateStudentRequest req)` |
 
 ---
 
