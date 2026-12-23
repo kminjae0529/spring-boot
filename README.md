@@ -1,11 +1,37 @@
-# 🍃 Spring Boot 전체 실습 마스터 가이드 & 개발 백서
+# 🍃 Spring Boot 학습 노트
 
-> **저장소**: [https://github.com/minjae0529-blip/spring-boot.git](https://github.com/minjae0529-blip/spring-boot.git)  
-> 이 문서는 `study01` (기초 & 서블릿 비교), `study02` (RESTful CRUD & JSON 변환), `study03` (도메인형 3-Tier 아키텍처 & MyBatis 연동), **`study05` (React 연동 · Axios 데이터 전송 · `.env` 보안 설정 · 페이징 `PageResponse` · `Users`/`Posts`/`Student` API · 어노테이션 총정리)**까지 학습한 모든 실습 내용을 총정리한 공식 개발 백서입니다.  
-> **"왜 이 코드를 작성해야 하는지(이유)"**, **"각 클래스가 어떤 역할을 하며 내부 코드가 어떻게 작동하는지"**, 그리고 **"실습 중 질문했던 핵심 개념(Q&A)"**을 세세하게 기록했습니다.
+> **저장소**: [https://github.com/kminjae0529/spring-boot](https://github.com/kminjae0529/spring-boot)  
+> 스프링 부트를 공부하며 만든 실습 코드와 개념 정리입니다. **왜 이렇게 작성하는지**, **내부에서 어떻게 동작하는지**, **실습 중 생긴 질문과 답**을 함께 기록합니다.
+
+### 📁 실습 프로젝트
+
+| 프로젝트 | 주제 | 빌드 | 정리 |
+| :--- | :--- | :--- | :--- |
+| `study01` | `@Controller` / `@RestController`, HTTP 메서드, Swagger | Maven | [README](study01/README.md) |
+| `study02` | REST 주소, `List`·`Map` → JSON 변환 | Maven | [README](study02/README.md) |
+| `study03` | 3계층 구조, DTO·Entity, MyBatis | Maven | [README](study03/README.md) |
+| `study04` | IoC 컨테이너, DI | Gradle | [9부](#part9) |
+| `study05` | React 연동, 페이징, 검증, 예외 처리 | Gradle | [8부](#part8) |
+| `study06` | Spring Security, CORS, `@Bean`, 회원가입 검증 | Gradle | [9부](#part9) |
+
+### 📖 목차
+
+1. [프로젝트 생성과 환경 설정](#part1)
+2. [3-Tier 아키텍처와 6단계 구현 순서](#part2)
+3. [패키지별 클래스와 코드 작동 원리 (`study03`)](#part3)
+4. [핵심 개념 Q&A](#part4)
+5. [IoC, DI, 멀티스레드](#part5)
+6. [`@Component` 계층 구조와 Bean 등록](#part6)
+7. [자주 겪는 4대 에러](#part7)
+8. [`study05`: React 연동, `.env`, 페이징, 검증](#part8)
+9. [`study04` · `study06`: DI 실습과 Spring Security](#part9)
+10. [함께 알아 두면 좋은 개념](#part10)
+11. [GitHub에 올리기](#part11)
+12. **[프론트엔드 ↔ 백엔드 통신 방법](#part12)** ← 프론트의 정보를 백엔드로 넘기는 방법
 
 ---
 
+<a id="part1"></a>
 ## 🛠️ 1부. 프로젝트 초기 생성 & 필수 환경 설정
 
 새로운 프로젝트를 만들 때 혼자서도 헤매지 않도록, 실제 IntelliJ 화면의 클릭 위치와 각 설정의 역할을 정리했습니다.
@@ -25,7 +51,8 @@
 
 ### 📦 4대 필수 의존성(Dependencies)의 역할과 존재 이유
 
-1. **`Spring Web` (`spring-boot-starter-web`)**
+1. **`Spring Web` (`spring-boot-starter-webmvc`)**
+   * *Spring Boot 3까지의 이름은 `spring-boot-starter-web`이며, 이 저장소가 쓰는 Boot 4에서는 `webmvc`입니다.*
    * **역할**: 스프링 웹 MVC 프레임워크 + **내장 톰캣(Apache Tomcat) 웹 서버** 탑재
    * **왜 넣어야 하나요?**: 톰캣 서버를 별도로 설치/세팅하지 않아도 스프링 부트 실행만으로 8080 포트 웹 서버가 열리며, 브라우저의 HTTP 요청(`GET`, `POST` 등)을 받아 처리하는 컨트롤러 환경을 만듭니다.
 
@@ -34,7 +61,7 @@
    * **왜 넣어야 하나요?**: 필드가 10개인 클래스에서 수십 줄의 코드를 일일이 작성할 필요 없이 `@Data`, `@NoArgsConstructor`, `@AllArgsConstructor` 어노테이션 한 줄로 해결해 가독성을 극대화합니다.
 
 3. **`Spring Boot DevTools`**
-   * **역할**: 코드 변경 시 애플리케이션 자동 재시작(Live Reload)
+   * **역할**: 코드 변경 시 애플리케이션 자동 재시작(Automatic Restart)
    * **왜 넣어야 하나요?**: 자바 코드나 설정을 수정할 때마다 매번 수동으로 서버를 종료하고 다시 켜는 시간을 절약해 줍니다.
 
 4. **`SpringDoc OpenAPI (Swagger UI)` (`springdoc-openapi-starter-webmvc-ui`)**
@@ -45,6 +72,8 @@
 
 ### ⚙️ 환경설정 파일 상세 분석 (`application.yaml`)
 
+`study03` 설정에 `server`와 `springdoc` 항목을 더한 예시입니다. 실제 `study03`에는 이 두 항목이 없어서 포트는 기본값 8080, Swagger 주소는 `/swagger-ui/index.html`입니다.
+
 ```yaml
 server:
   port: 8080 # 내장 톰캣이 열어줄 HTTP 포트 번호
@@ -54,7 +83,7 @@ spring:
     # JDBC URL: 로컬 MySQL 서버 3306 포트의 hanip_delivery11 데이터베이스 지정
     url: jdbc:mysql://localhost:3306/hanip_delivery11
     username: root
-    password: 1q2w3e4r!
+    password: <내_DB_비밀번호> # 실무에서는 .env로 분리 (8부 참고)
     driver-class-name: com.mysql.cj.jdbc.Driver
 
 # ⚠️ mybatis 설정은 spring 하위가 아니라 최상위(들여쓰기 0칸)에 위치해야 합니다!
@@ -67,7 +96,7 @@ mybatis:
     # ★핵심: DB의 snake_case(customer_id) 컬럼을 자바의 camelCase(customerId) 필드에 자동 매핑!
     map-underscore-to-camel-case: true
   # XML에서 parameterType이나 resultType을 패키지 전체 경로 대신 클래스명만 쓸 수 있게 별칭 패키지 지정
-  type-aliases-package: com.korai.study03.domain
+  type-aliases-package: com.korai.study03.domain.*
 
 # Swagger 접속 경로 커스텀
 # 기본 주소 대신 간결하게 http://localhost:8080/doc 로 접속 가능하게 변경
@@ -78,6 +107,7 @@ springdoc:
 
 ---
 
+<a id="part2"></a>
 ## 🏗️ 2부. 3-Tier 아키텍처 & 6단계 구현 표준 공식
 
 스프링 부트 실무 개발은 **"가장 안쪽(DB)부터 바깥쪽(Controller/웹)"**으로 나오는 **6단계 순서**로 구현해야 의존성이 꼬이지 않고 컴파일 에러 없이 완성할 수 있습니다.
@@ -119,6 +149,7 @@ sequenceDiagram
 
 ---
 
+<a id="part3"></a>
 ## 🌳 3부. 패키지별 클래스 구성 및 코드 작동 원리 상세 분석
 
 현재 인텔리제이의 `study03` 패키지 구조 그대로 각 클래스가 무슨 일을 하고 코드가 어떻게 돌아가는지 세세하게 분석합니다.
@@ -130,7 +161,7 @@ sequenceDiagram
     ├── 📁 customer/        (고객 도메인 - 등록 C)
     ├── 📁 restaurant/      (식당 도메인 - 등록 C)
     ├── 📁 customerCoupon/  (고객 쿠폰 도메인 - 조회 R)
-    └── 📁 coupon/          (쿠폰 마스터 도메인 - 등록 C)
+    └── 📁 coupon/          (쿠폰 마스터 도메인 - 등록 C, Service·Controller 미구현)
 ```
 
 ---
@@ -237,18 +268,19 @@ sequenceDiagram
 
 ---
 
-### 🗂️ 4. 쿠폰 마스터 도메인 (`domain/coupon/`) - [신규 등록 C]
+### 🗂️ 4. 쿠폰 마스터 도메인 (`domain/coupon/`) - [신규 등록 C · 구현 중]
 
 #### 클래스 구성 & 작동 원리
 * `Coupon.java`: `id`, `code`, `name`, `discountType`, `discountValue`, `maxDiscount`, `minOrderAmount`, `validDays`, `isActive`, `createdAt` 엔티티
 * `CouponCreateRequest.java`: 신규 쿠폰 템플릿 등록 DTO (`toCoupon()` 변환 메서드 포함)
 * `CouponResponse.java`: 쿠폰 등록 결과 응답 DTO
 * `CouponMapper.java` & `coupon-mapper.xml`: `insert into coupons values (...)` 쿼리 실행
-* `CouponService.java`: 쿠폰 비즈니스 로직
-* `CouponController.java`: `POST /api/coupons` 요청 처리
+* `CouponService.java`: 아직 빈 클래스
+* `CouponController.java`: 공통 주소 `/api/coupons`만 지정된 빈 클래스. 지금 호출하면 **404**이며, customer 도메인을 참고해 완성해 볼 연습 과제
 
 ---
 
+<a id="part4"></a>
 ## ❓ 4부. 실습하며 질문했던 핵심 개념 총정리 (Q&A)
 
 ### Q1. `@RequestBody`는 왜 들어가며, JSON 말고 다른 데이터는 어떻게 받나요?
@@ -316,16 +348,16 @@ sequenceDiagram
 
 ---
 
+<a id="q8"></a>
 ### Q8. 왜 Swagger나 JSON에서 `open` 변수가 사라지거나 충돌이 났을까요?
 * **이유**: 자바와 롬복(Lombok)은 `boolean` 타입의 Getter를 만들 때 `getIsOpen()`이 아니라 **앞의 `is`를 뗀 `isOpen()`** 형태로 만듭니다.
 * 그 결과 `LocalTime open;` (영업시간)과 `boolean isOpen;` (영업여부) 둘 다 JSON 변환기(Jackson)가 볼 때는 똑같이 `"open"`이라는 이름으로 해석하여 서로 덮어씌워지는 충돌이 발생한 것입니다.
 * **해결**: `boolean opened;` 처럼 이름을 명확히 분리하거나, `@JsonProperty("isOpen")`을 붙여 해결합니다.
+* **지금 코드에서는**: 영업시간 필드가 `openTime`으로 바뀌어 충돌은 없습니다. 하지만 `isOpen`의 JSON 이름은 여전히 `open`이라서, 프론트가 `{"isOpen": true}`를 보내면 오류 없이 무시되고 `false`가 저장됩니다. `{"open": true}`로 보내야 합니다.
 
 ---
 
-
----
-
+<a id="part5"></a>
 ## 🧠 5부. 스프링 핵심 원리: IoC, DI, 멀티스레드 완벽 정복
 
 스프링 부트가 내부적으로 어떻게 작동하고 왜 이렇게 설계되었는지를 이해하는 가장 중요한 핵심 이론입니다.
@@ -368,8 +400,8 @@ graph TD
     Container -->|1. 싱글톤 관리| ServiceBean
     Container -->|2. 싱글톤 관리| MapperBean
     
-    ServiceBean -.->|@Autowired 주입 (DI)| Controller
-    MapperBean -.->|@Autowired 주입 (DI)| Service
+    ServiceBean -.->|"@Autowired 주입 (DI)"| Controller
+    MapperBean -.->|"@Autowired 주입 (DI)"| Service
     
     classDef container fill:#1e293b,stroke:#38bdf8,stroke-width:2px,color:#ffffff;
     classDef bean fill:#065f46,stroke:#34d399,stroke-width:2px,color:#ffffff;
@@ -409,7 +441,7 @@ sequenceDiagram
 
 * **작동 원리**:
   1. **스레드 풀 (Tomcat Thread Pool)**:
-     * 스프링 부트 내장 톰캣은 미리 스레드(기본 최대 200개)를 만들어 두고 풀(Pool)에 보관합니다.
+     * 스프링 부트 내장 톰캣은 스레드를 풀(Pool)에 보관해 두고 재사용합니다. 기본값은 대기 스레드 10개이며, 요청이 몰리면 최대 200개까지 늘어납니다.
      * 손님이 들어오면 놀고 있는 스레드를 하나 배정해서 컨트롤러와 서비스를 실행시킵니다.
   2. **싱글톤(Singleton) 객체 공유**:
      * `CustomerController`, `CustomerService` 같은 일꾼 객체는 **메모리에 단 1개만 생성**되어 모든 스레드가 공유합니다.
@@ -429,16 +461,16 @@ sequenceDiagram
 
 ---
 
-
----
-
+<a id="part6"></a>
 ## 🏛️ 6부. @Component 계층 구조와 IoC 컨테이너 (Bean 등록 원리)
 
 스프링 프레임워크의 가장 핵심이 되는 **`@Component` 패밀리 어노테이션**들과 **IoC 컨테이너의 스캔 및 등록 원리**입니다.
 
 ### 1. 🌳 @Component 상속/포함 관계 (어노테이션 계층도)
 
-스프링에서 사용되는 `@Controller`, `@RestController`, `@Service`, `@Repository`, `@Configuration`은 모두 내부를 뜯어보면 **`@Component`를 상속(포함)**하고 있습니다.
+스프링에서 사용되는 `@Controller`, `@RestController`, `@Service`, `@Repository`, `@Configuration`은 모두 내부를 뜯어보면 **`@Component`를 포함**하고 있습니다. (자바의 `extends` 상속이 아니라 어노테이션 위에 어노테이션을 붙인 **메타 어노테이션** 구조입니다.)
+
+> MyBatis의 `@Mapper`는 예외입니다. `@Component`를 포함하지 않으며, MyBatis 스타터가 따로 찾아서 구현체를 Bean으로 등록합니다. 그림에서는 같은 DB 계층이라 함께 표시했습니다.
 
 ```mermaid
 graph TD
@@ -507,6 +539,7 @@ sequenceDiagram
 
 ---
 
+<a id="part7"></a>
 ## 🚨 7부. 실습 중 자주 겪는 4대 에러 & 해결 체크리스트
 
 1. **`NullPointerException` (컨트롤러에서 서비스 호출 시)**
@@ -528,6 +561,7 @@ sequenceDiagram
 
 ---
 
+<a id="part8"></a>
 ## 🆕 8부. `study05` 심화 실습 — React 연동 · `.env` 보안 · 페이징 · 어노테이션 총정리
 
 > **학습 일자**: `2026-12-21 ~ 2026-12-22`  
@@ -539,7 +573,7 @@ sequenceDiagram
 <img src="docs/study05/step1_db_connect.png" alt="Step 1. 인텔리제이 Database 탭에서 MySQL 연결하기" width="100%">
 
 1. 인텔리제이 오른쪽 **`Database` 탭(원통 아이콘) → `+` → `Data Source` → `MySQL`** 클릭
-2. 접속 정보 입력: 호스트 `116.122.153.5` *(로컬은 `localhost`)*, 포트 `3306`, 사용자 `st01`, 데이터베이스 `st01_api_study`
+2. 접속 정보 입력: 호스트 `<DB_서버_주소>` *(로컬은 `localhost`)*, 포트 `3306`, 사용자 `<DB_사용자명>`, 데이터베이스 `st01_api_study`
 3. **`테스트 연결(Test Connection)`** → 초록색 **성공** 확인 후 **`확인`** 클릭
 
 ---
@@ -552,9 +586,9 @@ sequenceDiagram
 1. **`.gitignore` 맨 첫 줄에 `.env` 먼저 등록** (Git 업로드 원천 차단)
 2. 프로젝트 루트(`study05/.env`)에 접속 정보 작성:
    ```properties
-   DB_HOST = 116.122.153.5
+   DB_HOST = <DB_서버_주소>
    DB_PORT = 3306
-   DB_USERNAME = st01
+   DB_USERNAME = <DB_사용자명>
    DB_PASSWORD = <실제_DB_비밀번호>
    ```
 
@@ -587,7 +621,7 @@ spring:
 mybatis:
   mapper-locations:
     - classpath:/mapper/**/*.xml
-  type-aliases-package: com.korai.study05.domain
+  type-aliases-package: com.korai.study05.domain.*.entity
   configuration:
     map-underscore-to-camel-case: true
     jdbc-type-for-null: 'NULL'
@@ -686,11 +720,11 @@ logging:
 
 #### ② `@Autowired` 필드 주입 → `@RequiredArgsConstructor` 생성자 주입으로 업그레이드
 * `study03`에서는 `@Autowired`를 필드에 직접 붙였지만, `study05`에서는 **`private final` + `@RequiredArgsConstructor`** 조합을 사용합니다.
-* **장점**: 의존성이 빠지면 컴파일 시점에 바로 에러로 잡아주고, 실행 중 의존성이 바뀌지 않도록 불변(`final`)을 보장하는 **스프링 공식 권장 방식**입니다.
+* **장점**: 실행 중 의존성이 바뀌지 않도록 불변(`final`)을 보장하고, 테스트에서 `new`로 만들 때 필요한 객체를 빠뜨리면 컴파일 에러로 알 수 있는 **스프링 공식 권장 방식**입니다.
 
 ---
 
-### 6. 🏷️ `study05` 사용 어노테이션 총정리 (17개)
+### 6. 🏷️ `study05` 사용 어노테이션 총정리
 
 | 분류 | 어노테이션 | 역할 및 사용 이유 |
 | :--- | :--- | :--- |
@@ -725,7 +759,7 @@ logging:
 | `@Mapper`에 빨간 줄 (`Cannot resolve symbol`) | `build.gradle` 수정 후 Gradle Sync 미실행 또는 `import` 누락 | 우측 Gradle 탭 **🔄 새로고침(`⌘+⇧+I`)** + `import org.apache.ibatis.annotations.Mapper;` |
 | `resources/mapper` 안에 XML이 안 들어감 | `Directory` 대신 빈 `File`로 생성됨 | 빈 파일 삭제 후 `New → Directory`로 `mapper` 폴더 생성 |
 | SQL 문법 오류 (`valuse`, `defalut`, `${...}`) | SQL 키워드 오타 및 `${}` 사용(따옴표 누락) | `values (default, #{username}, ...)`로 수정 (값 바인딩은 항상 `#{}`) |
-| `POST /api/users` 두 번째 클릭 시 **500 에러** | `user_id`는 `AUTO_INCREMENT`지만 `username`이 `UNIQUE`라 `"test01"` 중복 불가 | `"test02"` 등 중복되지 않은 `username`으로 요청 |
+| `POST /api/users` 두 번째 클릭 시 **500 에러** | `user_id`는 `AUTO_INCREMENT`지만 `username`이 `UNIQUE`라 `"test01"` 중복 불가 | `"test02"` 등 중복되지 않은 `username`으로 요청. 이후 `UserService`에 중복 확인을 추가함 (단, [10부 7번](#part10)의 오타를 먼저 고쳐야 동작) |
 | 서버 실행 시 `Ambiguous mapping` 에러 | 같은 컨트롤러에 `@GetMapping` 메서드가 2개 존재 | 중복된 `@GetMapping` 중 안 쓰는 메서드 제거/주석 처리 |
 | `Non-static method ... cannot be referenced` | 주입 변수(`userMapper`) 대신 인터페이스명(`UserMapper`)으로 호출 | 소문자 필드명 `userMapper.findUsers(...)`로 호출 |
 | `@CrossOrigin`을 붙였는데도 CORS 에러 발생 | 컨트롤러 메서드에 `@PostMapping` 등 HTTP 매핑 어노테이션 누락 | 메서드에 `@PostMapping` 추가 후 서버 재시작 |
@@ -740,7 +774,7 @@ logging:
 #### 🔄 예외 가로채기 동작 흐름
 ```mermaid
 flowchart LR
-    REQ["📨 프론트/Swagger 요청<br/>(잘못된 데이터)"] --> VALID["🔍 @Valid 검사<br/>(CreateUserReq @Pattern 등)"]
+    REQ["📨 프론트/Swagger 요청<br/>(잘못된 데이터)"] --> VALID["🔍 @Valid 검사<br/>(CreatePostReq @Pattern 등)"]
     VALID -->|검증 통과| CTRL["🎮 Controller → Service → DB"]
     VALID -->|검증 실패!| EX["💥 MethodArgumentNotValidException<br/>(즉시 흐름 중단)"]
     EX -->|자동 가로채기| ADV["🛡️ @RestControllerAdvice<br/>(GlobalExceptionHandler)"]
@@ -749,7 +783,7 @@ flowchart LR
 
 #### ① 유효성 검사 적용 5단계
 1. **라이브러리 추가** (`build.gradle`): `implementation 'org.springframework.boot:spring-boot-starter-validation'`
-2. **DTO에 규칙 부착** (`CreateUserReq`):
+2. **DTO에 규칙 부착** (아래는 예시. 실제 코드는 `CreatePostReq`에 적용되어 있고 `CreateUserReq`의 `@Pattern`은 주석 상태):
    ```java
    @Pattern(regexp = "정규표현식", message = "조건에 맞지 않을 때 보낼 메시지")
    private String username;
@@ -765,7 +799,7 @@ flowchart LR
 
 #### ② 전역 예외 처리 3총사 (`global/exception`)
 * **`ErrorCode` (`enum`)**: 프로젝트의 모든 에러 상태 코드와 메시지를 한 곳에서 관리
-  * `USER_NOT_FOUND` (404), `POST_NOT_FOUND` (404), `FIELD_VALIDATION_ERROR` (400)
+  * `USERNAME_DUPLICATE` (400), `USER_NOT_FOUND` (404), `POST_NOT_FOUND` (404), `FIELD_VALIDATION_ERROR` (400)
 * **`BusinessException`**: 서비스 로직 중 에러가 필요할 때 `throw new BusinessException(ErrorCode.USER_NOT_FOUND);`처럼 직접 던지는 커스텀 예외
 * **`GlobalExceptionHandler` (`@RestControllerAdvice`)**:
   * `@ExceptionHandler(MethodArgumentNotValidException.class)` → 400 + 필드별 에러 목록(`List<Map<String, String>>`) 반환
@@ -777,6 +811,8 @@ flowchart LR
 ---
 
 ### 9. 📡 프론트엔드(React · Axios) → 백엔드(Spring Boot) 데이터 전송 완벽 정리 (`Student` 실습)
+
+> 여기서는 실습한 코드를 정리합니다. 입력 폼, 파일 업로드, 에러 표시까지 포함한 전체 통신 방법은 [12부](#part12)에 있습니다.
 
 > **핵심 개념**: 브라우저(React `localhost:5173`)가 가지고 있는 JavaScript 객체를 **JSON 문자열**로 변환해 HTTP `POST` 요청의 **Body(본문)**에 담아 보내면, Spring Boot(`localhost:8080`)가 **CORS 검사 통과 → URL/HTTP 메서드 매핑 → JSON 역직렬화(`@RequestBody`) → DTO 수신 및 Entity 변환** 순서로 데이터를 받아 처리합니다.
 
@@ -819,7 +855,7 @@ function App() {
       studentId: 1,
       name: "테스트",
       age: 20,
-      address: "minjae0529@gmail.com"
+      address: "부산시 해운대구"
     }).then(s => console.log(s)); // 백엔드 응답 확인
   }
 
@@ -831,7 +867,7 @@ function App() {
 }
 ```
 
-> **주의**: 여기서 보낸 키 이름(`studentId`, `name`, `age`, `address`)은 백엔드 DTO 클래스의 **필드명과 대소문자까지 정확히 일치**해야 자동 매핑됩니다.
+> **주의**: 여기서 보낸 키 이름(`studentId`, `name`, `age`, `address`)은 백엔드 DTO 클래스의 **필드명과 대소문자까지 정확히 일치**해야 자동 매핑됩니다. `studentId` 같은 `int` 필드는 키를 아예 빼면 400이 납니다.
 
 ---
 
@@ -939,12 +975,682 @@ public class StudentController {
 
 ---
 
-## 🚀 9부. GitHub 원격 저장소 동기화 (Git Push)
+<a id="part9"></a>
+## 🤖 9부. `study04` · `study06` — IoC/DI 실습과 Spring Security
 
-현재 작성된 모든 코드와 문서를 GitHub 저장소로 푸시하는 명령어입니다:
+### 1. `study04`: 스프링이 객체를 조립하는 것 확인하기
+
+```text
+UserController     ─@Autowired→            UserService     ─@Autowired→            UserRepository
+UserRoleController ─@Autowired→            UserRoleService ─@AllArgsConstructor→   UserRoleRepository
+```
+
+| 코드 | 배우는 점 |
+| :--- | :--- |
+| `@Autowired private UserService userService;` | 필드 주입 |
+| `@AllArgsConstructor` + `private UserRoleRepository ...` | 생성자 주입. **생성자가 하나뿐이면 `@Autowired`를 생략**할 수 있음 |
+| `Study01 implements CommandLineRunner` | Bean으로 등록하면 서버가 켜진 직후 스프링이 `run()`을 한 번 호출 → 콘솔에 `실행!` |
+
+컨트롤러에 URL 매핑은 없습니다. API가 아니라 **조립 과정**을 보는 프로젝트입니다.
+
+### 2. `study06`: 로봇과 무기로 이해하는 DI
+
+`iocAndDi` 패키지의 예제입니다. 로봇이 공격하려면 무기가 필요합니다. 즉 **로봇이 무기에 의존**합니다.
+
+```java
+로봇 r = new 로봇(new 칼());   // 생성자 주입
+r.setW(new 칼());              // setter 주입
+```
+
+`로봇`은 `칼`이 아니라 인터페이스 `무기`를 필드 타입으로 가집니다. 그래서 `총 implements 무기`를 새로 만들어도 `로봇` 코드는 그대로입니다. 여기서 `new`와 조립을 사람 대신 하는 것이 **IoC 컨테이너**입니다.
+
+| 예제 | 스프링 |
+| :--- | :--- |
+| `무기` 인터페이스 | `PasswordEncoder` |
+| `칼` 구현체 | `BCryptPasswordEncoder` |
+| `Main`에서 `new`로 조립 | `SecurityConfig`의 `@Bean` 메서드 + 자동 주입 |
+
+### 3. `@Component`와 `@Bean`
+
+| | `@Component` 계열 | `@Bean` |
+| :--- | :--- | :--- |
+| 붙이는 곳 | 클래스 | `@Configuration` 클래스의 메서드 |
+| 객체를 만드는 주체 | 스프링이 생성자 호출 | 내가 `new`로 만들어 반환 |
+| 언제 쓰나 | **내가 만든** 클래스 | **라이브러리** 클래스, 생성 과정에 설정이 필요할 때 |
+
+### 4. Spring Security 설정 읽기 (`SecurityConfig`)
+
+Security를 추가하면 요청이 컨트롤러에 도착하기 **전에** 필터들을 통과해야 합니다.
+
+```mermaid
+flowchart LR
+    R["요청"] --> CORS["CORS 검사"] --> AUTH{"/api/auth/** ?"}
+    AUTH -->|예| C["컨트롤러"]
+    AUTH -->|"아니오 + 인증 없음"| X["403"]
+```
+
+| 설정 | 의미 |
+| :--- | :--- |
+| `.cors(...)` | 허용할 출처·메서드·헤더를 한 곳에서 관리 (`@CrossOrigin` 대체) |
+| `.csrf(disable)` | CSRF 방어 끄기. 쿠키로 인증하지 않고 헤더에 토큰을 담는 방식을 전제로 함 |
+| `.formLogin(disable)`, `.httpBasic(disable)` | 기본 로그인 화면과 브라우저 로그인 창 끄기 |
+| `SessionCreationPolicy.STATELESS` | 서버가 로그인 상태를 세션에 저장하지 않음 |
+| `.requestMatchers("/api/auth/**").permitAll()` | 회원가입·로그인은 누구나 가능 |
+| `.anyRequest().authenticated()` | 나머지는 인증 필요 |
+
+**지금 설정에서 겪는 일**
+
+* **Swagger도 403입니다.** 열어 보려면 허용 목록에 추가합니다.
+  ```java
+  .requestMatchers("/api/auth/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+  ```
+* **JSON 형식이 틀리거나 `/api/auth` 아래 없는 주소를 불러도 403이 나옵니다.** 스프링이 오류를 `/error`로 넘기는데 그 주소도 인증이 필요해서, 원래의 400이나 404가 403에 가려집니다. 개발 중에는 `"/error"`도 허용하면 원인을 볼 수 있습니다.
+* 인증 방법(JWT 필터 등)이 아직 없어서 `/api/auth/**` 외의 API는 호출할 수 없습니다.
+
+### 5. 비밀번호는 해시로 저장
+
+```java
+String hash = passwordEncoder.encode("abcd1234!");              // 가입: 해시 저장
+boolean ok = passwordEncoder.matches("abcd1234!", hash);        // 로그인: 비교
+```
+
+* BCrypt는 되돌릴 수 없고, 같은 비밀번호라도 매번 다른 결과가 나옵니다. 그래서 `equals`가 아니라 **`matches`로 비교**합니다.
+* `study06`이 `User`와 `UserCredentials(passwordHash)`를 나눈 것도 비밀번호를 따로 다루기 위해서입니다.
+* `AuthenticationController`의 `System.out.println(signupRequest)`는 **비밀번호 원문까지 콘솔에 출력**합니다. `password` 필드에 `@ToString.Exclude`를 붙이면 막을 수 있습니다.
+* 현재 `signup`은 검증까지만 하고 DB에 저장하지는 않습니다. `study06`의 `build.gradle`에는 아직 MyBatis가 없습니다.
+
+---
+
+<a id="part10"></a>
+## 📚 10부. 함께 알아 두면 좋은 개념
+
+### 1. 요청 하나가 지나가는 길
+
+```mermaid
+flowchart LR
+    A["요청"] --> F["필터<br/>(Security)"] --> D["DispatcherServlet"] --> I["인터셉터"] --> V["JSON → DTO 변환<br/>+ @Valid"] --> C["Controller"] --> S["Service"] --> M["Mapper"]
+    V -.->|실패| E["@RestControllerAdvice"]
+    C -.->|예외| E
+    S -.->|예외| E
+```
+
+필터에서 막힌 요청(403)은 컨트롤러 단계까지 가지 않으므로 `GlobalExceptionHandler`가 잡지 못합니다.
+
+### 2. 상태 코드 선택하기
+
+| 상황 | 코드 |
+| :--- | :--- |
+| 조회·수정 성공 | 200 OK |
+| 등록 성공 | 201 Created |
+| 성공했지만 줄 내용이 없음 | 204 No Content |
+| 입력값이 잘못됨 | 400 Bad Request |
+| 로그인하지 않음 / 권한 없음 | 401 Unauthorized / 403 Forbidden |
+| 대상이 없음 | 404 Not Found |
+| 이미 있는 값과 충돌 (아이디 중복) | 409 Conflict (실습 코드의 `USERNAME_DUPLICATE`는 400 사용) |
+| 서버 내부 오류 | 500 Internal Server Error |
+
+### 3. 검증 어노테이션
+
+| 어노테이션 | `null` | `""` | `"   "` | 용도 |
+| :--- | :---: | :---: | :---: | :--- |
+| `@NotNull` | ❌ | ✅ | ✅ | 값이 있는지 |
+| `@NotEmpty` | ❌ | ❌ | ✅ | 글자·목록이 비었는지 |
+| `@NotBlank` | ❌ | ❌ | ❌ | 필수 글자 입력칸 |
+| `@Size(min, max)` | ✅ | 길이 검사 | 길이 검사 | 글자 수 |
+| `@Pattern` | ✅ | 정규식 검사 | 정규식 검사 | 형식 |
+| `@Email` | ✅ | ✅ | ❌ | 이메일 |
+| `@Min` / `@Max` | ✅ | - | - | 숫자 범위 |
+
+* 대부분의 검사는 **`null`을 통과**시킵니다. 그래서 `SignupRequest`가 `@NotNull`과 `@Pattern`을 함께 씁니다.
+* 프론트의 검증은 **편의**, 백엔드의 검증은 **안전**을 위한 것입니다. 프론트 검증은 Swagger나 Postman으로 우회할 수 있으므로 백엔드 검증은 항상 필요합니다.
+
+### 4. `#{}`와 `${}`
+
+`#{}`는 값을 `?`로 따로 전달해 안전하고, `${}`는 SQL에 글자를 그대로 끼워 넣어 SQL 인젝션에 취약합니다. **값은 항상 `#{}`** 를 씁니다.
+
+### 5. `@Transactional`
+
+여러 SQL을 **전부 성공 또는 전부 취소**로 묶습니다. INSERT·UPDATE·DELETE가 두 번 이상인 Service 메서드에 붙입니다. 기본 설정에서는 `RuntimeException`과 `Error`일 때 취소되므로, `RuntimeException`을 상속한 `BusinessException`도 취소 대상입니다.
+
+### 6. 중복 확인만으로는 부족한 이유
+
+`UserService.register()`는 조회로 중복을 확인한 뒤 저장합니다. 두 사람이 **동시에** 같은 아이디로 가입하면 둘 다 "없음"을 확인하고 저장을 시도할 수 있습니다. 그래서 DB의 `UNIQUE` 제약이 최후의 방어선으로 꼭 필요합니다.
+
+### 7. 지금 코드에서 직접 고쳐 볼 것
+
+| 위치 | 현재 | 결과 | 고치는 법 |
+| :--- | :--- | :--- | :--- |
+| `study05` `users.xml`의 `findUserByUsername` | `username = #[username]` | `POST /api/users`가 항상 **500**. MySQL이 `#` 뒤를 주석으로 읽어 문장이 끊김 | `#{username}` |
+| `study05` `CreatePostReq` | `@Min(1)`이 `postId`에 붙음 | 새 글인데도 `postId`를 1 이상으로 보내야 함 | `postId`를 지우고 `@Min(1)`은 `userId`에 |
+| `study05` `CreateUserReq` | 검증이 주석 처리됨 | `@Valid`가 있어도 검사하는 내용이 없음 | `@NotBlank`, `@Pattern` 추가 |
+| `study05` `StudentController` | `ResponseEntity.ok(null)` | 프론트가 받는 데이터가 없음 | `ApiResponse.ok(...)` 반환 |
+| `study06` `resources/` 폴더 | `src/main/resources` 밖에 있음 | 이 안의 `mapper`는 사용되지 않음 | `src/main/resources/mapper`로 옮기고 패키지를 `study06`으로 변경 |
+
+---
+
+<a id="part11"></a>
+## 🚀 11부. GitHub에 올리기 (Git Push)
+
+```bash
+git status
+```
 
 ```bash
 git add .
-git commit -m "docs: update README with study05 annotations, paging, .env setup, and troubleshooting"
+```
+
+```bash
+git commit -m "docs: update study notes"
+```
+
+```bash
 git push origin main
 ```
+
+`git status`로 `.env` 같은 비밀 파일이 목록에 없는지 **먼저 확인**합니다. `.gitignore`는 이미 커밋된 파일에는 효과가 없습니다. 비밀번호를 한 번이라도 올렸다면 파일을 지워도 기록에 남으므로 **비밀번호 자체를 바꿔야** 합니다.
+
+---
+
+<a id="part12"></a>
+## 📡 12부. 프론트엔드 ↔ 백엔드 통신 방법
+
+**프론트가 가진 정보를 백엔드로 어떻게 넘기고, 결과를 어떻게 받는가**를 정리한 장입니다. 프론트는 React(`localhost:5173`), 백엔드는 스프링(`localhost:8080`) 기준입니다.
+
+1. [먼저 큰 그림](#c1)
+2. [가장 간단한 예제: 입력값 보내기](#c2)
+3. [데이터를 담는 5가지 방법](#c3)
+4. [fetch와 axios 비교](#c4)
+5. [응답 받아서 화면에 그리기](#c5)
+6. [에러 받아서 보여 주기](#c6)
+7. [CORS 해결 방법 3가지](#c7)
+8. [타입 맞추기](#c8)
+9. [주소와 토큰을 한 곳에서 관리하기](#c9)
+10. [안 될 때 확인하는 순서](#c10)
+
+<a id="c1"></a>
+### 1. 먼저 큰 그림
+
+```mermaid
+sequenceDiagram
+    actor U as 사용자
+    participant R as React (state)
+    participant C as Controller
+    participant S as Service / DB
+
+    U->>R: 입력
+    Note over R: { name: "홍길동", age: 20 }
+    R->>C: 요청: 메서드 + 주소 + 데이터(JSON)
+    Note over C: JSON → DTO (@RequestBody)
+    C->>S: DTO 전달
+    S-->>C: 결과
+    C-->>R: 응답: 상태 코드 + ApiResponse(JSON)
+    Note over R: setState → 화면 갱신
+    R-->>U: 결과 표시
+```
+
+프론트와 백엔드가 맞춰야 할 약속은 네 가지입니다.
+
+| 약속 | 프론트 | 백엔드 |
+| :--- | :--- | :--- |
+| ① 주소 | `"/api/students"` | `@RequestMapping("/api/students")` |
+| ② 메서드 | `axios.post` | `@PostMapping` |
+| ③ 데이터 위치 | 본문, 쿼리스트링, 주소 | `@RequestBody`, `@RequestParam`, `@PathVariable` |
+| ④ 이름과 타입 | `{ name: "홍길동" }` | `private String name;` |
+
+<a id="c2"></a>
+### 2. 가장 간단한 예제: 입력값 보내기
+
+`study05`의 `StudentController`로 바로 해 볼 수 있습니다.
+
+```bash
+npm install axios
+```
+
+**프론트: `StudentForm.jsx`**
+
+```jsx
+import { useState } from "react";
+import axios from "axios";
+
+export default function StudentForm() {
+  // 1. 프론트가 가지고 있는 정보 (state)
+  const [form, setForm] = useState({ name: "", age: "", address: "" });
+  const [result, setResult] = useState("");
+
+  // 2. input에 입력할 때마다 state 갱신 (name 속성 = 바꿀 필드 이름)
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  // 3. 전송 버튼을 누르면 state를 백엔드로 넘김
+  const handleSubmit = async (e) => {
+    e.preventDefault(); // form 기본 동작(페이지 새로고침) 막기
+    try {
+      const response = await axios.post("http://localhost:8080/api/students", {
+        studentId: 0, // 새로 등록하는 데이터라 아직 번호가 없음
+        name: form.name,
+        age: Number(form.age), // input 값은 항상 문자열이라 숫자로 변환
+        address: form.address,
+      });
+      setResult(`전송 성공 (상태 코드 ${response.status})`);
+    } catch (error) {
+      setResult(`전송 실패: ${error.message}`);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input name="name" value={form.name} onChange={handleChange} placeholder="이름" />
+      <input name="age" type="number" value={form.age} onChange={handleChange} placeholder="나이" />
+      <input name="address" value={form.address} onChange={handleChange} placeholder="주소" />
+      <button type="submit">전송하기</button>
+      <p>{result}</p>
+    </form>
+  );
+}
+```
+
+**백엔드: `StudentController.java`** (이미 있는 코드)
+
+```java
+@CrossOrigin
+@RestController
+@RequestMapping("/api/students")
+public class StudentController {
+
+    @PostMapping
+    public ResponseEntity<?> create(@RequestBody CreateStudentRequest createStudentRequest) {
+        System.out.println(createStudentRequest);
+        return ResponseEntity.ok(null);
+    }
+}
+```
+
+**IntelliJ 콘솔 결과**
+
+```text
+CreateStudentRequest(studentId=0, name=홍길동, age=20, address=부산)
+```
+
+> **`studentId`를 빼면 400이 납니다.** `study05`의 DTO에서는 `int` 필드에 해당하는 키가 없으면 `Cannot map null into type int` 오류가 납니다. 새로 등록할 때 번호는 필요 없으니, DTO에서 `studentId`를 **지우는 것이 가장 좋은 해결책**입니다. 값이 없을 수도 있는 숫자라면 `int` 대신 `Integer`를 씁니다.
+
+**보낸 값을 다시 받아 보기**: 컨트롤러의 마지막 줄을 바꾸면 프론트에서 결과를 확인할 수 있습니다.
+
+```java
+return ResponseEntity.ok(ApiResponse.ok(createStudentRequest));
+```
+
+```js
+console.log(response.data.data.name); // 홍길동
+```
+
+<a id="c3"></a>
+### 3. 데이터를 담는 5가지 방법
+
+| 방법 | 언제 쓰나 | 스프링에서 받기 |
+| :--- | :--- | :--- |
+| ① 주소 | 어떤 대상인지 (번호) | `@PathVariable` |
+| ② 쿼리스트링 | 검색, 정렬, 페이징 | `@RequestParam` |
+| ③ JSON 본문 | 등록, 수정 | `@RequestBody` |
+| ④ FormData | 파일 업로드 | `@RequestParam MultipartFile` |
+| ⑤ 헤더 | 로그인 토큰 | `@RequestHeader`, 보통은 Security 필터 |
+
+아래의 `/api/demo` 주소는 설명을 위한 것이라 저장소에는 없습니다.
+
+#### ① 주소에 담기
+
+```js
+axios.get(`http://localhost:8080/api/demo/students/${studentId}`);
+```
+
+```java
+@GetMapping("/students/{studentId}")
+public ResponseEntity<?> getStudent(@PathVariable int studentId) { ... }
+```
+
+#### ② 쿼리스트링에 담기
+
+```js
+// → /api/demo/students?keyword=홍길동&page=2 (한글은 자동 인코딩)
+axios.get("http://localhost:8080/api/demo/students", {
+  params: { keyword: "홍길동", page: 2 },
+});
+```
+
+```java
+@GetMapping("/students")
+public ResponseEntity<?> search(@RequestParam(defaultValue = "") String keyword,
+                                @RequestParam(defaultValue = "1") int page) { ... }
+```
+
+`defaultValue`가 없는데 값을 보내지 않으면 400입니다. `study05`의 `GET /api/posts`도 `page`와 `size`를 꼭 보내야 합니다.
+
+#### ③ JSON 본문에 담기
+
+```js
+const student = { studentId: 10, name: "김철수", age: 21, address: "서울" };
+
+axios.post("http://localhost:8080/api/demo/students", student);     // 등록
+axios.put("http://localhost:8080/api/demo/students/10", student);   // 수정: 주소 + 본문
+axios.delete("http://localhost:8080/api/demo/students/10");         // 삭제: 주소만
+```
+
+```java
+@PutMapping("/students/{studentId}")
+public ResponseEntity<?> update(@PathVariable int studentId,
+                                @RequestBody CreateStudentRequest request) { ... }
+```
+
+#### ④ 파일 보내기
+
+파일은 JSON에 담기 어려워 `FormData`를 씁니다.
+
+```js
+const handleFileChange = async (e) => {
+  const formData = new FormData();
+  formData.append("title", "프로필");
+  formData.append("file", e.target.files[0]); // <input type="file" onChange={handleFileChange} />
+
+  await axios.post("http://localhost:8080/api/demo/files", formData);
+};
+```
+
+```java
+@PostMapping("/files")
+public ResponseEntity<?> upload(@RequestParam String title,
+                                @RequestParam MultipartFile file) { ... }
+```
+
+`Content-Type`은 직접 적지 않습니다. 브라우저가 파일 경계값(`boundary`)까지 넣어 자동으로 만듭니다. 스프링 부트의 기본 용량 제한은 파일당 1MB이며 `spring.servlet.multipart.max-file-size`로 바꿉니다.
+
+#### ⑤ 헤더에 담기
+
+```js
+axios.get("http://localhost:8080/api/demo/me", {
+  headers: { Authorization: `Bearer ${token}` },
+});
+```
+
+> **주소에 비밀번호나 토큰을 담지 마세요.** 주소는 브라우저 기록과 서버 로그에 남습니다. 본문에 담더라도 실제 서비스에서는 **HTTPS**가 있어야 전송 중에 보호됩니다.
+
+<a id="c4"></a>
+### 4. fetch와 axios 비교
+
+같은 요청을 `fetch`로 쓰면 이렇게 됩니다.
+
+```js
+const response = await fetch("http://localhost:8080/api/students", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ studentId: 0, name: "홍길동", age: 20, address: "부산" }),
+});
+
+if (!response.ok) throw new Error(`요청 실패: ${response.status}`);
+```
+
+| | `fetch` | `axios` |
+| :--- | :--- | :--- |
+| 설치 | 브라우저 내장 | `npm install axios` |
+| 객체 → JSON | `JSON.stringify()` 직접 | 자동 |
+| `Content-Type` | 직접 작성 | 자동 |
+| 응답 본문 | `await response.json()` | `response.data` |
+| 400, 500 응답 | **예외가 아님**, `response.ok` 확인 | 예외 → `catch`로 이동 |
+| 공통 설정 | 직접 함수로 만들기 | `axios.create()` |
+
+<a id="c5"></a>
+### 5. 응답 받아서 화면에 그리기
+
+`data`가 두 번 나오는 이유부터 확인합니다.
+
+```text
+response              axios의 응답 (status, headers, data ...)
+└─ .data              서버가 보낸 JSON = ApiResponse (success, code, message, data)
+   └─ .data           실제 데이터 = PageResponse (content, page, totalPages ...)
+```
+
+`study05`의 게시글 페이징을 화면에 연결한 예제입니다.
+
+```jsx
+import { useEffect, useState } from "react";
+import axios from "axios";
+
+export default function PostList() {
+  const [page, setPage] = useState(1);
+  const [pageData, setPageData] = useState(null);
+
+  // page가 바뀔 때마다 다시 조회
+  useEffect(() => {
+    axios
+      .get("http://localhost:8080/api/posts", { params: { page, size: 10 } })
+      .then((response) => setPageData(response.data.data)) // axios의 data → ApiResponse의 data
+      .catch((error) => console.error(error));
+  }, [page]);
+
+  if (!pageData) return <p>불러오는 중...</p>;
+
+  return (
+    <>
+      <ul>
+        {pageData.content.map((post) => (
+          <li key={post.postId}>{post.title}</li>
+        ))}
+      </ul>
+      <button disabled={page <= 1} onClick={() => setPage(page - 1)}>이전</button>
+      <span>{pageData.page} / {pageData.totalPages}</span>
+      <button disabled={page >= pageData.totalPages} onClick={() => setPage(page + 1)}>다음</button>
+    </>
+  );
+}
+```
+
+버튼 클릭 → `setPage` → `page` 변경 → `useEffect` 재실행 → 새 요청 → `setPageData` → 화면 갱신 순서로 이어집니다.
+
+<a id="c6"></a>
+### 6. 에러 받아서 보여 주기
+
+`study06`의 회원가입에 잘못된 값을 보내면 `GlobalExceptionHandler`가 이렇게 응답합니다.
+
+```json
+{
+  "success": false,
+  "code": "FIELD_VALIDATION_ERROR",
+  "message": "데이터 형식이 일치하지 않습니다..",
+  "data": [
+    { "fieldName": "email", "message": "올바른 이메일 형식이 아닙니다." },
+    { "fieldName": "nickname", "message": "닉네임을 입력해 주세요." }
+  ]
+}
+```
+
+이 목록을 입력칸 아래의 메시지로 바꿔 줍니다.
+
+```jsx
+import { useState } from "react";
+import axios from "axios";
+
+export default function SignupForm() {
+  const [form, setForm] = useState({ email: "", password: "", nickname: "" });
+  const [errors, setErrors] = useState({}); // { email: "메시지", ... }
+  const [message, setMessage] = useState("");
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setErrors({});
+    setMessage("");
+    try {
+      const { data: body } = await axios.post("http://localhost:8080/api/auth/signup", form);
+      setMessage(body.message); // "요청성공"
+    } catch (error) {
+      if (!error.response) {
+        setMessage("서버에 연결할 수 없습니다."); // 서버 꺼짐, CORS 차단 등
+        return;
+      }
+      const body = error.response.data; // ApiResponse.fail(...)
+      if (body.code === "FIELD_VALIDATION_ERROR") {
+        // [{ fieldName, message }, ...] → { 필드명: 메시지 }
+        setErrors(Object.fromEntries(body.data.map((it) => [it.fieldName, it.message])));
+      } else {
+        setMessage(body.message ?? "요청에 실패했습니다.");
+      }
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <input name="email" value={form.email} onChange={handleChange} placeholder="이메일" />
+      <p>{errors.email}</p>
+      <input name="password" type="password" value={form.password} onChange={handleChange} placeholder="비밀번호" />
+      <p>{errors.password}</p>
+      <input name="nickname" value={form.nickname} onChange={handleChange} placeholder="닉네임" />
+      <p>{errors.nickname}</p>
+      <button type="submit">회원가입</button>
+      <p>{message}</p>
+    </form>
+  );
+}
+```
+
+| `catch`에서 확인할 값 | 의미 |
+| :--- | :--- |
+| `error.response`가 있음 | 서버가 4xx·5xx로 **응답함** → `error.response.status`, `error.response.data` |
+| `error.response`가 없음 | 응답을 **받지 못함** → 서버 꺼짐, 주소 오류, CORS 차단 |
+
+JSON 변환 실패(예: 숫자 칸에 글자)는 `@Valid`보다 먼저 일어나므로 위 형식으로 오지 않습니다. 스프링의 기본 오류 응답이 옵니다.
+
+<a id="c7"></a>
+### 7. CORS 해결 방법 3가지
+
+브라우저는 출처(프로토콜 + 호스트 + 포트)가 다르면, 서버가 허용하지 않은 응답을 스크립트에 넘겨주지 않습니다.
+
+JSON을 보내는 `POST`나 `PUT`, `DELETE`는 본 요청 전에 **`OPTIONS` 요청으로 먼저 허락**을 구합니다. 이를 프리플라이트(preflight)라고 합니다.
+
+| 방법 | 어디에 | 어울리는 상황 |
+| :--- | :--- | :--- |
+| ① `@CrossOrigin` | 컨트롤러 | 작은 실습 (`study05`) |
+| ② `CorsConfigurationSource` | `SecurityConfig` | Security 사용, 전체 공통 적용 (`study06`) |
+| ③ 개발 서버 프록시 | 프론트 `vite.config.js` | 개발 중 백엔드를 고치지 않고 해결 |
+
+**③ 프록시 예제**
+
+```js
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    proxy: {
+      "/api": "http://localhost:8080",
+    },
+  },
+});
+```
+
+```js
+axios.get("/api/posts", { params: { page: 1, size: 10 } }); // 호스트를 뺀 주소로 호출
+```
+
+브라우저는 같은 출처인 5173으로 요청하고, Vite가 8080으로 대신 전달합니다. 개발 서버에서만 동작하므로 배포할 때는 별도 설정이 필요합니다.
+
+**주의할 점**
+
+* `@CrossOrigin`만 쓰면 모든 출처가 허용됩니다. 실제 서비스에서는 `@CrossOrigin(origins = "https://내-도메인")`처럼 제한합니다.
+* `allowCredentials(true)`와 `allowedOrigins("*")`는 함께 쓸 수 없습니다. `study06`이 주소를 하나씩 적은 이유입니다.
+* CORS는 **보안 인증이 아닙니다.** 브라우저 밖(Postman 등)의 요청은 막지 못합니다.
+
+<a id="c8"></a>
+### 8. 타입 맞추기
+
+| JavaScript | Java | 주의 |
+| :--- | :--- | :--- |
+| `"홍길동"` | `String` | |
+| `20` | `int`, `Integer` | `input` 값은 글자. `"20"`은 변환되지만 `""`는 400이 되므로 `Number()`로 바꾸고 빈칸도 확인 |
+| `true` | `boolean` | 체크박스는 `e.target.checked` |
+| `"2000-01-15"` | `LocalDate` | |
+| `"2026-12-23T14:30:00"` | `LocalDateTime` | `toISOString()`은 UTC라서 한국 시간과 9시간 차이 |
+| `["a", "b"]` | `List<String>` | |
+| `{ ... }` | DTO 클래스 | |
+
+| 이름·값의 문제 | 결과 |
+| :--- | :--- |
+| 이름이 다름 (`userName` ↔ `username`) | 오류 없이 `null` |
+| DTO에 없는 키를 더 보냄 | 무시 |
+| `int` 칸에 `"스물"` | 400 |
+| 자바 필드가 `boolean isOpen` | JSON 이름은 `open`. `isOpen`으로 보내면 무시됨 ([Q8](#q8)) |
+
+<a id="c9"></a>
+### 9. 주소와 토큰을 한 곳에서 관리하기
+
+매번 `http://localhost:8080`을 적으면 배포할 때 전부 고쳐야 합니다. 파일 하나로 모읍니다.
+
+```properties
+# 프론트 프로젝트의 .env.development
+VITE_API_URL=http://localhost:8080
+```
+
+```js
+// src/api.js
+import axios from "axios";
+
+export const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+});
+
+// 모든 요청 직전에 실행 → 토큰이 있으면 헤더에 추가
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem("accessToken");
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+```
+
+```js
+import { api } from "./api";
+
+api.get("/api/posts", { params: { page: 1, size: 10 } });
+```
+
+* `VITE_`로 시작하는 값은 **빌드 결과에 그대로 들어가 누구나 볼 수 있습니다.** 비밀번호나 비밀 키는 넣지 않습니다.
+* `localStorage`는 간단하지만 악성 스크립트(XSS)가 읽을 수 있습니다. 실제 서비스에서는 `HttpOnly` 쿠키 방식도 함께 검토합니다. 쿠키로 인증한다면 CSRF 방어가 다시 필요합니다.
+
+**다음에 배울 토큰 로그인의 흐름** (아직 저장소에 구현되지 않음)
+
+```mermaid
+sequenceDiagram
+    participant R as React
+    participant S as Spring
+    R->>S: POST /api/auth/login (이메일, 비밀번호)
+    Note over S: passwordEncoder.matches()로 확인
+    S-->>R: accessToken
+    Note over R: 토큰 보관
+    R->>S: GET /api/... + Authorization: Bearer 토큰
+    Note over S: 필터가 토큰 검증
+    S-->>R: 데이터
+```
+
+<a id="c10"></a>
+### 10. 안 될 때 확인하는 순서
+
+1. **개발자 도구(F12) → Network 탭**에서 요청이 나갔는지 봅니다. 없으면 버튼 이벤트 등 프론트 문제입니다.
+2. **상태 코드**를 봅니다.
+
+| 증상 | 의심할 곳 |
+| :--- | :--- |
+| `CORS policy` | `@CrossOrigin`이나 CORS 설정, 매핑 어노테이션 누락 |
+| `Network Error`, `ERR_CONNECTION_REFUSED` | 서버가 꺼져 있음, 포트 오류 |
+| 400 | 타입 불일치, 필수값 누락, 검증 실패 |
+| 403 | Security 허용 목록, 허용되지 않은 출처, 또는 가려진 다른 오류 ([9부](#part9)) |
+| 404 | 주소 오타, 매핑 누락 |
+| 405 | `axios.get` ↔ `@PostMapping`처럼 메서드가 다름 |
+| 415 | `Content-Type: application/json` 누락 |
+| 500 | IntelliJ 콘솔의 `Caused by` 확인 |
+
+3. **Payload 탭**에서 실제로 보낸 값의 이름과 타입을 확인합니다.
+4. **같은 값을 Swagger로** 보내 봅니다. Swagger에서도 실패하면 백엔드, Swagger에서만 성공하면 프론트나 CORS 문제입니다.
+5. 컨트롤러의 `System.out.println(dto)`로 **어디까지 도착했는지** 확인합니다.
