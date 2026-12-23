@@ -32,5 +32,17 @@
         limit #{size}
         offset #{offset}
     </select>
+    <select id="findUserByUsername" resultType="com.korai.study05.domain.users.entity.User">
+        select
+            user_id,
+            password,
+            name,
+            email
+        from
+            users
+        where
+            username = #[username]
+        
+    </select>
 
 </mapper>
