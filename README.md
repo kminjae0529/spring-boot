@@ -598,6 +598,17 @@ sequenceDiagram
    DB_PASSWORD = <실제_DB_비밀번호>
    ```
 
+> 🔒 **캡처 이미지에서 노란색으로 가린 칸에 넣을 값**
+>
+> | 이미지의 표시 | `.env` 항목 | 넣을 값 | 예시 |
+> | :--- | :--- | :--- | :--- |
+> | `DB 서버 주소` | `DB_HOST` | MySQL이 실행 중인 컴퓨터의 IP나 도메인 | 내 컴퓨터면 `localhost` |
+> | (가리지 않음) | `DB_PORT` | MySQL 포트 번호 | `3306` (기본값) |
+> | `계정명` | `DB_USERNAME` | MySQL 로그인 아이디 | `my_user` |
+> | `••••••` | `DB_PASSWORD` | 위 계정의 비밀번호 | 직접 정한 비밀번호 |
+>
+> 실제 값은 `.env`에만 적고, README나 캡처 이미지에는 남기지 않습니다.
+
 ---
 
 #### Step 3. `build.gradle`에서 스타터 추가 (`MySQL Driver` & `MyBatis`)
