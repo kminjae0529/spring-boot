@@ -16,7 +16,7 @@ public class MailController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<?>> send() {
-        mailService.sendText();
+        mailService.sendHTML();
         return ResponseEntity.ok(ApiResponse.ok());
     }
 }

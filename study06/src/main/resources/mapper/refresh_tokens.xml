@@ -5,22 +5,9 @@
 
 <mapper namespace="com.korai.study06.domain.user.mapper.RefreshTokenMapper">
 
-    <insert id="insert" useGeneratedKeys="true" keyProperty="refreshTokenId">
-        insert into refresh_tokens(user_id, token_hash, expires_at)
-        values(#{userId}, #{tokenHash}, #{expiresAt})
+    <insert id="insert">
+        insert into refresh_tokens (user_id, token_hash, expires_at)
+        values (#{userId}, #{tokenHash}, #{expiresAt})
     </insert>
-
-    <update id="revoke">
-        update refresh_tokens
-        set revoked = true
-        where token_hash = #{tokenHash}
-          and revoked = false
-    </update>
-
-    <update id="revokeAllByUserId">
-        update refresh_tokens
-        set revoked = true
-        where user_id = #{userId}
-    </update>
 
 </mapper>

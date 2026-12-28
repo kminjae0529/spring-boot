@@ -19,8 +19,8 @@ public class User {
     private String emailVerified;
     private String nickname;
     private String status;  //ACTIVE는 정상, SUSPENDED는 정지, WITHDRAWN는 탈퇴
-    private LocalDateTime createAt;
-    private LocalDateTime updateAt;
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     //user테이블에 외래키로 설정되어있음
     private UserCredentials userCredentials;

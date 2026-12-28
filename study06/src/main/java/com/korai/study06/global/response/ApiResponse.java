@@ -18,11 +18,11 @@ public class ApiResponse<T> {
     public static <T> ApiResponse<T> ok(T data){
         //템플릿을 하나 잡아둔거이고, 공통 response임
         //T data 여기서 T는 data 타입이 되는거임, 매개변수에 의해서 , 스태틱 메서드에서의 제네릭임
-        return new ApiResponse<>(true, "Success", "요청성공", data);
+        return new ApiResponse<>(true, "SUCCESS", "요청 성공", data);
     }
 
     public static <T> ApiResponse<T> ok(){
-        return new ApiResponse<>(true, "Success", "요청성공", null);
+        return new ApiResponse<>(true, "SUCCESS", "요청 성공", null);
     }
 
     public static <T> ApiResponse<T> fail(ErrorCode errorCode) {

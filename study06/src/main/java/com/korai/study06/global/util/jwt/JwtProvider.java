@@ -1,9 +1,9 @@
-package com.korai.study06.global.utill.jwt;
+package com.korai.study06.global.util.jwt;
 
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import lombok.Getter;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -15,6 +15,7 @@ import java.util.UUID;
 @Component
 public class JwtProvider {
     private final SecretKey key;
+    @Getter
     private final JwtProperties jwtProperties;
 
     public JwtProvider(JwtProperties jwtProperties) {
@@ -41,15 +42,5 @@ public class JwtProvider {
                 .expiration(Date.from(now.plus(ttl)))
                 .signWith(key)
                 .compact();
-    }
-
-    // 서명, 만료 시간, 토큰 종류(access/refresh)를 한 번에 검증한다.
-    public Claims parse(String token, String expectedType) {
-        return Jwts.parser()
-                .verifyWith(key)
-                .require("type", expectedType)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
     }
 }

@@ -11,8 +11,8 @@
         <result property="emailVerified" column="email_verified"/>
         <result property="nickname" column="nickname"/>
         <result property="status" column="status"/>
-        <result property="createAt" column="create_at"/>
-        <result property="updateAt" column="update_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
         <association property="userCredentials" resultMap="UserCredentialsResultMap" notNullColumn="password_hash"/>
         <!--association는 1ㄷ1 관계, collection는 1ㄷN 관계-->
         <collection property="userRoles" resultMap="UserRolesResultMap" notNullColumn="role_id"/>
@@ -50,8 +50,8 @@
             u.email_verified,
             u.nickname,
             u.status,
-            u.create_at,
-            u.update_at,
+            u.created_at,
+            u.updated_at,
 
             uc.user_id,
             uc.password_hash,
@@ -70,35 +70,6 @@
             left outer join roles r on r.role_id = ur.role_id
         where
             u.nickname = #{nickname}
-    </select>
-
-    <select id="findUserById" resultMap="UserResultMap">
-        select
-            u.user_id,
-            u.email,
-            u.email_verified,
-            u.nickname,
-            u.status,
-            u.create_at,
-            u.update_at,
-
-            uc.user_id,
-            uc.password_hash,
-            uc.password_changed_at,
-
-            ur.user_id,
-            ur.role_id,
-            ur.granted_at,
-
-            r.role_id,
-            r.name
-        from
-            users u
-            left outer join user_credentials uc on uc.user_id = u.user_id
-            left outer join user_roles ur on ur.user_id = u.user_id
-            left outer join roles r on r.role_id = ur.role_id
-        where
-            u.user_id = #{userId}
     </select>
 
 </mapper>

@@ -7,11 +7,11 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-@Builder
 @Data
-@AllArgsConstructor
+@Builder
 @NoArgsConstructor
-public class RefreshTokens {
+@AllArgsConstructor
+public class RefreshToken {
     private int refreshTokenId;
     private int userId;
     private String tokenHash;
