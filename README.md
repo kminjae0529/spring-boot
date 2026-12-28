@@ -12,7 +12,13 @@
 | `study03` | 3계층 구조, DTO·Entity, MyBatis | Maven | [README](study03/README.md) |
 | `study04` | IoC 컨테이너, DI | Gradle | [9부](#part9) |
 | `study05` | React 연동, 페이징, 검증, 예외 처리 | Gradle | [8부](#part8) |
-| `study06` | Spring Security, CORS, `@Bean`, 회원가입 검증 | Gradle | [9부](#part9) |
+| `study06` | Spring Security, CORS, `@Bean`, 회원가입 · 이메일 전송/인증 | Gradle | [9부](#part9) · [PDF 가이드](docs/study06/study06_회원가입_및_이메일_완벽정리.pdf) |
+
+### 📄 PDF 문서 바로가기
+
+| 프로젝트 | PDF 파일 (클릭 시 바로 이동) | 수록 내용 | 분량 |
+| :--- | :--- | :--- | :---: |
+| `study06` | [study06_회원가입_및_이메일_완벽정리.pdf](docs/study06/study06_회원가입_및_이메일_완벽정리.pdf) | DB 3-Table 회원가입(MyBatis · BCrypt · `@Valid` · `@Transactional`) + Gmail SMTP 이메일 전송 · 이메일 인증 확장 설계 | 10p |
 
 ### 📖 목차
 
