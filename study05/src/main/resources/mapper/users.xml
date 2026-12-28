@@ -35,14 +35,14 @@
     <select id="findUserByUsername" resultType="com.korai.study05.domain.users.entity.User">
         select
             user_id,
+            username,
             password,
             name,
             email
         from
             users
         where
-            username = #[username]
-        
+            username = #{username}
     </select>
 
 </mapper>

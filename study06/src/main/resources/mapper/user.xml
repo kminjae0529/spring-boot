@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.korai.study06.domain.user.mapper.UserMapper">
+
+    <resultMap id="UserResultMap" type="User">
+        <id property="userId" column="user_id"/>
+        <result property="email" column="email"/>
+        <result property="emailVerified" column="email_verified"/>
+        <result property="nickname" column="nickname"/>
+        <result property="status" column="status"/>
+        <result property="createAt" column="create_at"/>
+        <result property="updateAt" column="update_at"/>
+        <association property="userCredentials" resultMap="UserCredentialsResultMap" notNullColumn="password_hash"/>
+        <!--association는 1ㄷ1 관계, collection는 1ㄷN 관계-->
+        <collection property="userRoles" resultMap="UserRolesResultMap" notNullColumn="role_id"/>
+    </resultMap>
+
+    <resultMap id="UserCredentialsResultMap" type="UserCredentials">
+        <id property="userId" column="user_id"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="passwordChangedAt" column="password_changed_at"/>
+    </resultMap>
+
+    <resultMap id="UserRolesResultMap" type="UserRoles">
+        <id property="userId" column="user_id"/>
+        <id property="roleId" column="role_id"/>
+        <result property="grantedAt" column="granted_at"/>
+        <association property="role" resultMap="RoleResultMap" notNullColumn="name"/>
+    </resultMap>
+
+    <resultMap id="RoleResultMap" type="Role">
+        <id property="roleId" column="role_id"/>
+        <result property="name" column="name"/>
+    </resultMap>
+
+
+    <!--    Users 테이블을 보면 다 디폴트 값이 들어가있음, 디폴트 값 없는 두개는 입력받아야 해서 밑에 두개 쓰느거임, 여기서 타입이 클래스임-->
+    <insert id="insert" useGeneratedKeys="true" keyProperty="userId">
+        insert into users(email, nickname)
+        values(#{email}, #{nickname})
+    </insert>
+
+    <select id="findUserByNickname" resultMap="UserResultMap">
+        select
+            u.user_id,
+            u.email,
+            u.email_verified,
+            u.nickname,
+            u.status,
+            u.create_at,
+            u.update_at,
+
+            uc.user_id,
+            uc.password_hash,
+            uc.password_changed_at,
+
+            ur.user_id,
+            ur.role_id,
+            ur.granted_at,
+
+            r.role_id,
+            r.name
+        from
+            users u
+            left outer join user_credentials uc on uc.user_id = u.user_id
+            left outer join user_roles ur on ur.user_id = u.user_id
+            left outer join roles r on r.role_id = ur.role_id
+        where
+            u.nickname = #{nickname}
+    </select>
+
+    <select id="findUserById" resultMap="UserResultMap">
+        select
+            u.user_id,
+            u.email,
+            u.email_verified,
+            u.nickname,
+            u.status,
+            u.create_at,
+            u.update_at,
+
+            uc.user_id,
+            uc.password_hash,
+            uc.password_changed_at,
+
+            ur.user_id,
+            ur.role_id,
+            ur.granted_at,
+
+            r.role_id,
+            r.name
+        from
+            users u
+            left outer join user_credentials uc on uc.user_id = u.user_id
+            left outer join user_roles ur on ur.user_id = u.user_id
+            left outer join roles r on r.role_id = ur.role_id
+        where
+            u.user_id = #{userId}
+    </select>
+
+</mapper>

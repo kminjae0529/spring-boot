@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.korai.study06.domain.user.mapper.UserRolesMapper">
+
+    <!--    Users 테이블을 보면 다 디폴트 값이 들어가있음, 디폴트 값 없는 두개는 입력받아야 해서 밑에 두개 쓰느거임-->
+
+
+    <insert id="insert">
+        insert into user_roles(user_id, role_id)
+        values(#{userId}, #{roleId})
+    </insert>
+</mapper>
