@@ -16,4 +16,5 @@ public class UserCredentials {
     private int userId;
     private String passwordHash;
     private LocalDateTime passwordChangedAt;
+
 }

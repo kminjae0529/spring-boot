@@ -1,6 +1,7 @@
 package com.korai.study06.global.config;
 
 import com.korai.study06.global.util.jwt.JwtProperties;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -26,21 +27,24 @@ public class SecurityConfig {
     @Value("${app.cors.allowed-origins}")
     private List<String> allowedOrigins;
 
+    //시큐리티 라이브러리에 어떤 페이지는 인증, 어떤페이지는 인증 없이 들어갈 수 있음
+    //그에 대한 세팅하는 부분임, 시큐리티 필터의 설정들을 세터로 설정중임
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
-                .formLogin(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable) //얘때매 폼로그인 없어진거임
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/api/auth/**", "/api/mails/**").permitAll()
                         .requestMatchers("/swagger-ui.html").permitAll()
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/v3/api-docs.yaml").permitAll()
-                        .anyRequest().authenticated());
+                        .anyRequest().authenticated()); //authenticated() : 인증을 거쳐야 하는거임
         return http.build();
     }
 
@@ -64,6 +68,7 @@ public class SecurityConfig {
         return urlBasedCorsConfigurationSource;
     }
 
+    //BCryptPasswordEncoder 이거가 스웨거 들어갔을 때 사용자, 비밇번호 적는게 생김
     @Bean   //IOC컨테이너에서 생성된 객체(인스턴스)
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

@@ -13,4 +13,6 @@ public interface UserMapper {
 //    User findUserById(@Param("userId") int userId);
 
     User findUserByNickname(@Param("nickname") String nickname);
+
+    int updateEmailVerified(@Param("userId") int userId);
 }

@@ -8,10 +8,7 @@ import com.korai.study06.global.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -29,5 +26,11 @@ public class AuthenticationController {
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<TokenPair>> login(@Valid @RequestBody LoginRequest loginRequest) {
         return ResponseEntity.ok(ApiResponse.ok(authenticationService.login(loginRequest.getNickname(), loginRequest.getPassword())));
+    }
+
+    @GetMapping("/email")
+    public ResponseEntity<ApiResponse<?>> emailVerified(@RequestParam String token){
+        authenticationService.emailVerified(token);
+        return ResponseEntity.ok(ApiResponse.ok());
     }
 }

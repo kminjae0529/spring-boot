@@ -16,7 +16,7 @@ public class User {
     //이거 기준으로 데이터베이스 테이블 만들었음
     private int userId;
     private String email;
-    private String emailVerified;
+    private boolean emailVerified;
     private String nickname;
     private String status;  //ACTIVE는 정상, SUSPENDED는 정지, WITHDRAWN는 탈퇴
     private LocalDateTime createdAt;
@@ -26,3 +26,4 @@ public class User {
     private UserCredentials userCredentials;
     private List<UserRoles> userRoles;  //여러개를 담는 규칙이니 리스트
 }
+//중복검사, 응답으로 벨리데이션 응답,
