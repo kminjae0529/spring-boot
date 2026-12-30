@@ -1,5 +1,6 @@
 package com.korai.study06.global.config;
 
+import com.korai.study06.global.util.jwt.JwtAuthenticationFilter;
 import com.korai.study06.global.util.jwt.JwtProperties;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,6 +14,8 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFilter;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -20,7 +23,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.time.Duration;
 import java.util.List;
 
-@Configuration
+@Configuration          // 빈을 관리하는 어노테이션
 @EnableWebSecurity
 @EnableConfigurationProperties(JwtProperties.class)
 public class SecurityConfig {
@@ -44,7 +47,11 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**").permitAll()
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/v3/api-docs.yaml").permitAll()
-                        .anyRequest().authenticated()); //authenticated() : 인증을 거쳐야 하는거임
+                        .requestMatchers("/.well-known/**").permitAll()
+                        .anyRequest().authenticated()
+                        //이제로그인하면 토큰을 발행해서 오기때문에, 닉네임, 패스워드로 로그인하는 로직이 아니기때문에 우리 로직이, 그래서
+                        //닉네임, 패스워드 전에 필터를 걸어서, 통과시켜야 함, 지금 밑에는 세션 로그인 방식임 REST API 쓴다고 하면 밑에 로직
+                ).addFilterBefore(new JwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class); //authenticated() : 인증을 거쳐야 하는거임
         return http.build();
     }
 
@@ -73,4 +80,5 @@ public class SecurityConfig {
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
+
 }

@@ -9,6 +9,7 @@ import java.time.Duration;
 @Getter
 @ConfigurationProperties(prefix = "jwt")
 @RequiredArgsConstructor
+
 public class JwtProperties {
     private final String secret;
     private final Duration accessExpiration; // "15m" → Duration 자동 변환

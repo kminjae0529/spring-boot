@@ -15,5 +15,6 @@ public class UserRoles {
     private int userId;
     private int roleId;
     private LocalDateTime grantedAt;
+
     private Role role;
 }

@@ -90,11 +90,10 @@ public class AuthenticationService {
         if (!passwordEncoder.matches(password, foundUser.getUserCredentials().getPasswordHash())) {
             throw new BusinessException(ErrorCode.UNAUTHENTICATED);
         }
-        //이메일 인증 구현 예정
+        //이메일 인증 구현
         if (!foundUser.isEmailVerified()) {
             throw new BusinessException(ErrorCode.UNAUTHENTICATED_EMAIL);
         }
-
         return issueTokens(foundUser);
     }
 
@@ -105,7 +104,8 @@ public class AuthenticationService {
         RefreshToken newRefreshToken = RefreshToken.builder()
                 .userId(user.getUserId())
                 .tokenHash(sha256(refreshToken))
-                .expiresAt(LocalDateTime.now().plus(jwtProvider.getJwtProperties().getRefreshExpiration()))
+                .expiresAt(LocalDateTime.now()
+                .plus(jwtProvider.getJwtProperties().getRefreshExpiration()))
                 .build();
 
         refreshTokenMapper.insert(newRefreshToken);
