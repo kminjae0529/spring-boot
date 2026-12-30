@@ -1,8 +1,11 @@
 package com.korai.study06.global.config;
 
+import com.korai.study06.global.util.jwt.JwtAuthenticationEntryPoint;
 import com.korai.study06.global.util.jwt.JwtAuthenticationFilter;
 import com.korai.study06.global.util.jwt.JwtProperties;
+import com.korai.study06.global.util.jwt.JwtProvider;
 import jakarta.servlet.DispatcherType;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -26,7 +29,11 @@ import java.util.List;
 @Configuration          // 빈을 관리하는 어노테이션
 @EnableWebSecurity
 @EnableConfigurationProperties(JwtProperties.class)
+@RequiredArgsConstructor
 public class SecurityConfig {
+    private final JwtProvider jwtProvider;
+    private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
+
     @Value("${app.cors.allowed-origins}")
     private List<String> allowedOrigins;
 
@@ -48,10 +55,12 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**").permitAll()
                         .requestMatchers("/v3/api-docs.yaml").permitAll()
                         .requestMatchers("/.well-known/**").permitAll()
+                        .requestMatchers("/error/**").permitAll()
                         .anyRequest().authenticated()
                         //이제로그인하면 토큰을 발행해서 오기때문에, 닉네임, 패스워드로 로그인하는 로직이 아니기때문에 우리 로직이, 그래서
                         //닉네임, 패스워드 전에 필터를 걸어서, 통과시켜야 함, 지금 밑에는 세션 로그인 방식임 REST API 쓴다고 하면 밑에 로직
-                ).addFilterBefore(new JwtAuthenticationFilter(), UsernamePasswordAuthenticationFilter.class); //authenticated() : 인증을 거쳐야 하는거임
+                ).addFilterBefore(new JwtAuthenticationFilter(jwtProvider), UsernamePasswordAuthenticationFilter.class)
+                .exceptionHandling(exception -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint)); //authenticated() : 인증을 거쳐야 하는거임
         return http.build();
     }
 

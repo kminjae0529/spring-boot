@@ -15,7 +15,7 @@ public enum ErrorCode {
     FIELD_MAIL_SEND(HttpStatus.INTERNAL_SERVER_ERROR, "메일 전송 실패."),
     UNAUTHENTICATED(HttpStatus.UNAUTHORIZED, "잘못된 사용자 정보입니다."),
     UNAUTHENTICATED_EMAIL(HttpStatus.UNAUTHORIZED, "이메일 인증이 완료되지 않았습니다."),
-    JWT_ERROR(HttpStatus.BAD_REQUEST, "유효하지 않는 토큰입니다.");
+    JWT_ERROR(HttpStatus.FORBIDDEN, "유효하지 않는 토큰입니다.");
 
     private final HttpStatus status;
     private final String message;
