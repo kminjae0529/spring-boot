@@ -9,10 +9,10 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
 public class UserController {
+
     @GetMapping("/{userId}")
     public ResponseEntity<ApiResponse<?>> getUser(@PathVariable int userId) {
         return ResponseEntity.ok(ApiResponse.ok("정상응답"));
     }
-
 
 }

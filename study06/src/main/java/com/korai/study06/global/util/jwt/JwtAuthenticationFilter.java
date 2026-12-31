@@ -16,7 +16,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.security.Security;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -30,7 +29,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     //저 위에 필터를 사용하면 불필요하게 로직 2번을 작동하게하는게 아니라, 정찰병 + 요청 포함 1번에 로직을 작동시키기위해 스프링부트에서 만듬
     private final JwtProvider jwtProvider;
     private static final String PREFIX = "Bearer ";
-
+    
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
 //        System.out.println(request.getRequestURL());
@@ -52,6 +51,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContext securityContext = SecurityContextHolder.createEmptyContext();
                 securityContext.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(userId, null, authorities));
                 SecurityContextHolder.setContext(securityContext);
+
             } catch (JwtException e) {
                 request.setAttribute("jwt에러", ErrorCode.JWT_ERROR);
             }

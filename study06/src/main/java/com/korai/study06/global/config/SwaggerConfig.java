@@ -22,7 +22,7 @@ public class SwaggerConfig {
         securityScheme
                 .name(jwtSchemeName)
                 .type(SecurityScheme.Type.HTTP)
-                .scheme("bearer")
+                .scheme("bearer")       //자동으로 붙는거임, openapi 가능임
                 .bearerFormat("JWT");
 
         Components components = new Components();

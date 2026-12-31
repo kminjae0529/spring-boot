@@ -49,7 +49,7 @@ public class JwtProvider {
                 .signWith(key)
                 .compact();
     }
-
+    //서명, 만료시가느 토큰 종류 검사
     public Claims parse(String token, String expectedType) {
         JwtParser jwtParser = Jwts.parser()
                 .verifyWith(key)
